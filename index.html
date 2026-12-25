@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Class Attendance</title>
+<meta name="claude:search" content="A per-class password-locked attendance dashboard. Teachers manage classes from Home, get a control link per class, add/edit or import students from Excel, mark P/A, and export .xlsx.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Khmer:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#17202b;--mut:#5d6b7c;--line:#dde3ea;--acc:#1d5fd1;--on:#fff;--p:#16794a;--a:#c0362c}
+@media (prefers-color-scheme:dark){:root{--bg:#10151c;--card:#19212b;--ink:#e8edf3;--mut:#9aa8b8;--line:#2d3947;--acc:#6ea1ff;--on:#0b1220;--p:#4cc38a;--a:#ff7b70}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.5 "Noto Sans","Noto Sans Khmer",system-ui,sans-serif}
+[hidden]{display:none!important}
+.wrap{max-width:1000px;margin:auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 10px}h3{font-size:16px;margin:0 0 4px}
+input,select,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--card);min-width:0}
+button{cursor:pointer;font-weight:600}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--on)}
+button.del{color:var(--a)}
+button.edit-btn,button.del-icon-btn{display:inline-flex;align-items:center;justify-content:center;padding:6px 8px}
+.icon{width:16px;height:16px;display:block}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 160px}
+.mut{color:var(--mut);font-size:13px}
+.err{color:var(--a);min-height:1.4em;margin:6px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.class-card{display:flex;flex-direction:column;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card)}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.stat b{display:block;font-size:14px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--mut)}
+.marks{display:flex;gap:4px}
+.marks button{width:38px;padding:6px 0}
+.marks button[aria-pressed=true]{color:var(--card)}
+.marks .P[aria-pressed=true]{background:var(--p)}
+.marks .A[aria-pressed=true]{background:var(--a)}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;max-width:380px;width:calc(100% - 24px);padding:16px}
+dialog input{width:100%;margin-top:8px}
+.link-box{width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;margin-top:8px}
+</style>
+</head>
+<body>
+<main class="wrap" id="app">
+  <div class="row card">
+    <h1 class="grow" id="topTitle">Class Attendance — Home</h1>
+    <span class="mut" id="status" role="status"></span>
+    <button id="homeBtn" hidden>Home</button>
+    <button id="copyActiveLinkBtn" hidden>Copy link</button>
+    <button id="changePwBtn" hidden>Change password</button>
+    <button id="lockClassBtn" hidden>Lock class</button>
+  </div>
+
+  <!-- HOME VIEW -->
+  <section id="homeView">
+    <section class="card">
+      <h2>Create new class</h2>
+      <form class="row" id="classForm">
+        <input id="className" class="grow" placeholder="Class name (e.g. Grade 10A)" aria-label="Class name" maxlength="80" required>
+        <input id="classPw" type="password" placeholder="Create class password" aria-label="Create class password" autocomplete="new-password" required>
+        <input id="classPw2" type="password" placeholder="Confirm password" aria-label="Confirm class password" autocomplete="new-password" required>
+        <button class="main">Create class</button>
+      </form>
+      <p class="err" id="homeErr" role="alert"></p>
+      <p class="mut" id="homeMsg" role="status"></p>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <h2 class="grow" style="margin:0">Your classes</h2>
+        <span class="mut" id="classCount"></span>
+      </div>
+      <div class="grid" id="classGrid" style="margin-top:12px"></div>
+      <p class="mut" id="emptyHome" hidden>No classes yet. Create one above to set its password and get a control link.</p>
+    </section>
+  </section>
+
+  <!-- CLASS VIEW -->
+  <section id="classView" hidden>
+    <section class="card">
+      <h2>Add student</h2>
+      <form class="row" id="addForm">
+        <input id="sid" placeholder="ល.រ" aria-label="Student ID" maxlength="30" style="width:50px">
+        <input id="sname" class="grow" placeholder="ឈ្មោះសិស្ស" aria-label="Student name" maxlength="100">
+        <select id="sex" aria-label="Gender"><option value="">ភេទ</option><option>ប</option><option>ស</option></select>
+        <button class="main">Add</button>
+      </form>
+      <div class="row" style="margin-top:10px">
+         <button id="importBtn">ដាក់សិស្សចូលតាម excel</button>
+         <button id="template">ទាញយកគំរូ  excel</button>
+        <button id="export">ទាញលទ្ធផលជា Excel</button>
+        <button id="exportPdf" class="main">មើល .pdf</button>
+        <input id="exportSchool" value="វិទ្យាល័យ ហ៊ុន សែន មិត្តភាព" aria-label="School name" style="width:180px">
+        <input id="exportYear" value="២០២៦-២០២៧" aria-label="Academic year" style="width:130px">
+        <input type="file" id="file" accept=".xlsx,.xls" hidden>
+      </div>
+      <p class="mut" id="msg" role="status"></p>
+    </section>
+
+    <div class="stats" id="stats"></div>
+
+    <section class="card">
+      <div class="row">
+        <h2 class="grow" style="margin:0">Attendance</h2>
+        <input type="date" id="date" aria-label="Class date">
+       <span id="allP"></span>
+      </div>
+      <p class="mut">P = ច្បាប, A = អត់ច្បាប់ </p>
+      <input id="search" placeholder="Search name or ID" aria-label="Search student" style="width:100%">
+      <div class="scroll"><table>
+        <thead><tr><th>ID</th><th>Name</th><th>Sex</th><th>Mark</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </section>
+  </section>
+</main>
+
+<!-- Confirm delete dialog -->
+<dialog id="dlg">
+  <p id="dlgText"></p>
+  <form method="dialog" class="row">
+    <button value="no">Cancel</button>
+    <button value="yes" class="del">Yes, delete</button>
+  </form>
+</dialog>
+
+<!-- Class password dialog (unlock / create / change / delete) -->
+<dialog id="pwDlg">
+  <form id="pwForm">
+    <h2 id="pwTitle">Class password</h2>
+    <p class="mut" id="pwDesc"></p>
+    <input type="password" id="pwInput" placeholder="Enter password" autocomplete="current-password" required>
+    <input type="password" id="pwInput2" placeholder="Confirm password" autocomplete="new-password" hidden>
+    <p class="err" id="pwErr" role="alert"></p>
+    <div class="row" style="margin-top:10px;justify-content:flex-end">
+      <button type="button" id="pwCancel">Cancel</button>
+      <button class="main" id="pwSubmit">Continue</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Control link dialog (fallback if clipboard blocked) -->
+<dialog id="linkDlg">
+  <h2>Class control link</h2>
+  <p class="mut">Share this link to open this class directly. The class password is still required.</p>
+  <input id="linkInput" class="link-box" readonly>
+  <div class="row" style="margin-top:10px;justify-content:flex-end">
+    <button type="button" id="linkCopy">Copy</button>
+    <form method="dialog"><button>Close</button></form>
+  </div>
+</dialog>
+
+<!-- Edit student dialog -->
+<dialog id="editDlg">
+  <form id="editForm">
+    <h2>Edit student</h2>
+    <label class="mut" for="editSid">ល.រ</label>
+    <input id="editSid" maxlength="30">
+    <label class="mut" for="editSname" style="display:block;margin-top:8px">ឈ្មោះសិស្ស</label>
+    <input id="editSname" maxlength="100" required>
+    <label class="mut" for="editSex" style="display:block;margin-top:8px">ភេទ</label>
+    <select id="editSex" style="width:100%;margin-top:4px">
+      <option value="">ភេទ</option>
+      <option>ប</option>
+      <option>ស</option>
+    </select>
+    <div class="row" style="margin-top:12px;justify-content:space-between">
+      <button class="del del-icon-btn" type="button" id="editRemoveBtn" aria-label="Delete student" title="Delete student">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+      </button>
+      <div class="row">
+        <button type="button" id="editCancel">Cancel</button>
+        <button class="main" type="submit">Save</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- SheetJS for .xlsx import/export -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
+<script>
+(() => {
+  const DB_NAME = "ClassAttendanceDB_v2", STORE = "kv";
+  const MARKS = ["P", "A"];
+  const unlockedSession = new Set();
+  const PEN_SVG = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+  const KHMER_MONTHS = ["មករា", "កុម្ភៈ", "មីនា", "មេសា", "ឧសភា", "មិថុនា", "កក្កដា", "សីហា", "កញ្ញា", "តុលា", "វិច្ឆិកា", "ធ្នូ"];
+
+  const $ = id => document.getElementById(id);
+  const today = () => new Date().toISOString().slice(0, 10);
+  const uid = () => "cls_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
+
+  let db, state = { classes: [] }, activeId = null, editingStudent = null;
+
+  function openDB() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open(DB_NAME, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  const idbGet = k => new Promise((res, rej) => {
+    const q = db.transaction(STORE).objectStore(STORE).get(k);
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  });
+  const idbSet = (k, v) => new Promise((res, rej) => {
+    const q = db.transaction(STORE, "readwrite").objectStore(STORE).put(v, k);
+    q.onsuccess = () => res(); q.onerror = () => rej(q.error);
+  });
+
+  async function hashPw(pw, saltHex) {
+    const enc = new TextEncoder();
+    const salt = saltHex
+      ? Uint8Array.from(saltHex.match(/.{2}/g), h => parseInt(h, 16))
+      : crypto.getRandomValues(new Uint8Array(16));
+    const key = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 120000, hash: "SHA-256" }, key, 256);
+    const hex = [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, "0")).join("");
+    const saltOut = [...salt].map(b => b.toString(16).padStart(2, "0")).join("");
+    return `${saltOut}:${hex}`;
+  }
+
+  async function verifyPw(pw, stored) {
+    if (!stored || !stored.includes(":")) return false;
+    const [saltHex, expected] = stored.split(":");
+    const actual = (await hashPw(pw, saltHex)).split(":")[1];
+    return actual === expected;
+  }
+
+  const save = () => idbSet("state", state);
+  const curClass = () => state.classes.find(c => c.id === activeId) || null;
+
+  function controlLinkFor(classId) {
+    const u = new URL(window.location.href);
+    u.searchParams.delete("class");
+    u.hash = "";
+    if (window.location.protocol === "file:") {
+      return `${u.href}#class=${encodeURIComponent(classId)}`;
+    }
+    u.searchParams.set("class", classId);
+    return u.toString();
+  }
+
+  function readRequestedClassId() {
+    const q = new URLSearchParams(window.location.search).get("class");
+    if (q) return q;
+    const m = window.location.hash.match(/^#class=([^&]+)/);
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+
+  function syncUrlToClass(classId) {
+    const u = new URL(window.location.href);
+    if (window.location.protocol === "file:") {
+      window.location.hash = classId ? `class=${encodeURIComponent(classId)}` : "";
+      return;
+    }
+    if (classId) u.searchParams.set("class", classId);
+    else u.searchParams.delete("class");
+    history.replaceState(null, "", u.toString());
+  }
+
+  async function copyControlLink(classId) {
+    const link = controlLinkFor(classId);
+    try {
+      await navigator.clipboard.writeText(link);
+      $("homeMsg").textContent = "Control link copied to clipboard.";
+      $("msg").textContent = "Control link copied to clipboard.";
+    } catch {
+      $("linkInput").value = link;
+      $("linkDlg").showModal();
+    }
+  }
+
+  function askPwDialog({ title, desc, requireConfirm = false, submitLabel = "Continue", initialErr = "" }) {
+    return new Promise(resolve => {
+      const dlg = $("pwDlg");
+      $("pwTitle").textContent = title;
+      $("pwDesc").textContent = desc;
+      $("pwSubmit").textContent = submitLabel;
+      $("pwInput").value = "";
+      $("pwInput2").value = "";
+      $("pwInput2").hidden = !requireConfirm;
+      $("pwInput2").required = requireConfirm;
+      $("pwErr").textContent = initialErr;
+
+      const cleanup = () => {
+        $("pwForm").removeEventListener("submit", onSubmit);
+        $("pwCancel").removeEventListener("click", onCancel);
+        dlg.removeEventListener("cancel", onCancel);
+      };
+      const onCancel = e => {
+        e.preventDefault();
+        cleanup();
+        dlg.close();
+        resolve(null);
+      };
+      const onSubmit = e => {
+        e.preventDefault();
+        const p1 = $("pwInput").value;
+        const p2 = $("pwInput2").value;
+        if (p1.length < 4) {
+          $("pwErr").textContent = "Password must be at least 4 characters.";
+          return;
+        }
+        if (requireConfirm && p1 !== p2) {
+          $("pwErr").textContent = "Passwords do not match.";
+          return;
+        }
+        cleanup();
+        dlg.close();
+        resolve(p1);
+      };
+
+      $("pwForm").addEventListener("submit", onSubmit);
+      $("pwCancel").addEventListener("click", onCancel);
+      dlg.addEventListener("cancel", onCancel);
+      if (!dlg.open) dlg.showModal();
+      $("pwInput").focus();
+    });
+  }
+
+  async function verifyClassPassword(c, { title, desc, submitLabel = "Unlock", markUnlocked = true }) {
+    if (!c.pwHash) {
+      const created = await askPwDialog({
+        title: `Set password for ${c.name}`,
+        desc: "Create a password for this class before continuing.",
+        requireConfirm: true,
+        submitLabel: "Save & continue"
+      });
+      if (!created) return false;
+      c.pwHash = await hashPw(created);
+      if (markUnlocked) unlockedSession.add(c.id);
+      await save();
+      return true;
+    }
+
+    let err = "";
+    while (true) {
+      const entered = await askPwDialog({
+        title,
+        desc,
+        requireConfirm: false,
+        submitLabel,
+        initialErr: err
+      });
+      if (!entered) return false;
+      if (await verifyPw(entered, c.pwHash)) {
+        if (markUnlocked) unlockedSession.add(c.id);
+        return true;
+      }
+      err = "Wrong password.";
+    }
+  }
+
+  function confirmDel(text) {
+    return new Promise(res => {
+      const d = $("dlg"); $("dlgText").textContent = text;
+      d.onclose = () => res(d.returnValue === "yes");
+      d.showModal();
+    });
+  }
+
+  function renderHome() {
+    activeId = null;
+    syncUrlToClass(null);
+
+    $("topTitle").textContent = "Class Attendance — Home";
+    $("status").textContent = "";
+    $("homeBtn").hidden = true;
+    $("copyActiveLinkBtn").hidden = true;
+    $("changePwBtn").hidden = true;
+    $("lockClassBtn").hidden = true;
+
+    $("homeView").hidden = false;
+    $("classView").hidden = true;
+
+    const grid = $("classGrid");
+    grid.textContent = "";
+    $("classCount").textContent = `${state.classes.length} class${state.classes.length === 1 ? "" : "es"}`;
+    $("emptyHome").hidden = state.classes.length > 0;
+
+    for (const c of state.classes) {
+      const card = document.createElement("div");
+      card.className = "class-card";
+
+      const top = document.createElement("div");
+      const title = document.createElement("h3");
+      title.textContent = c.name;
+      const meta = document.createElement("div");
+      meta.className = "mut";
+      const dates = new Set();
+      (c.students || []).forEach(s => Object.keys(s.marks || {}).forEach(d => dates.add(d)));
+      meta.textContent = `${(c.students || []).length} students · ${dates.size} session(s)`;
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      badge.style.marginTop = "6px";
+      badge.textContent = !c.pwHash ? "Needs password" : unlockedSession.has(c.id) ? "Unlocked" : "Password locked";
+      top.append(title, meta, badge);
+
+      const actions = document.createElement("div");
+      actions.className = "row";
+
+      const openBtn = document.createElement("button");
+      openBtn.className = "main";
+      openBtn.textContent = "Open class";
+      openBtn.onclick = () => openClass(c.id);
+
+      const linkBtn = document.createElement("button");
+      linkBtn.textContent = "Copy link";
+      linkBtn.onclick = () => copyControlLink(c.id);
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "del";
+      delBtn.textContent = "Delete";
+      delBtn.onclick = async () => {
+        const okPw = await verifyClassPassword(c, {
+          title: `Delete ${c.name}`,
+          desc: "Enter this class's password to confirm deletion.",
+          submitLabel: "Verify",
+          markUnlocked: false
+        });
+        if (!okPw) return;
+        if (!await confirmDel(`Delete class "${c.name}" and all its attendance data?`)) return;
+        state.classes = state.classes.filter(x => x.id !== c.id);
+        unlockedSession.delete(c.id);
+        await save();
+        renderHome();
+        $("homeMsg").textContent = `Deleted "${c.name}".`;
+      };
+
+      actions.append(openBtn, linkBtn, delBtn);
+      card.append(top, actions);
+      grid.append(card);
+    }
+  }
+
+  async function openClass(classId) {
+    const c = state.classes.find(x => x.id === classId);
+    if (!c) {
+      $("homeErr").textContent = "Class not found. Returning to Home.";
+      renderHome();
+      return;
+    }
+
+    if (!unlockedSession.has(c.id)) {
+      const okPw = await verifyClassPassword(c, {
+        title: `Unlock ${c.name}`,
+        desc: "Enter this class's password to control attendance.",
+        submitLabel: "Unlock",
+        markUnlocked: true
+      });
+      if (!okPw) {
+        renderHome();
+        return;
+      }
+    }
+
+    activeId = c.id;
+    syncUrlToClass(c.id);
+    $("homeView").hidden = true;
+    $("classView").hidden = false;
+
+    $("topTitle").textContent = c.name;
+    $("homeBtn").hidden = false;
+    $("copyActiveLinkBtn").hidden = false;
+    $("changePwBtn").hidden = false;
+    $("lockClassBtn").hidden = false;
+    $("msg").textContent = "";
+    if (!$("date").value) $("date").value = today();
+    renderClass();
+  }
+
+  function renderClass() {
+    const c = curClass();
+    if (!c) return renderHome();
+    const d = $("date").value || today();
+    const q = $("search").value.trim().toLowerCase();
+    const list = c.students || [];
+
+    const dayT = { P: 0, A: 0 };
+    let marked = 0;
+    for (const s of list) {
+      const m = s.marks?.[d];
+      if (m) { marked++; dayT[m]++; }
+    }
+    $("status").textContent = `${marked}/${list.length} marked on ${d}`;
+    $("stats").innerHTML = [
+      ["សិស្សសរុប", list.length, ""], ["មានច្បាប់", dayT.P, "p"], ["អត់ច្បាប់", dayT.A, "a"]
+    ].map(([l, v, cl]) => `<div class="stat"><span class="mut">${l}</span><b style="color:var(--${cl || "ink"})">${v}</b></div>`).join("");
+
+    const tbody = $("rows");
+    tbody.textContent = "";
+    const filtered = list.filter(s => !q || (s.name || "").toLowerCase().includes(q) || (s.id || "").toLowerCase().includes(q));
+    for (const s of filtered) {
+      const tr = document.createElement("tr");
+      const cur = s.marks?.[d] || "";
+      tr.innerHTML = `<td>${esc(s.id)}</td><td>${esc(s.name)}</td><td>${esc(s.sex)}</td>`
+        + `<td><div class="marks">${MARKS.map(m => `<button class="${m}" aria-pressed="${cur === m}">${m}</button>`).join("")}</div></td>`
+        + `<td><button class="edit-btn" type="button" aria-label="Edit" title="Edit">${PEN_SVG}</button></td>`;
+      tr.querySelectorAll(".marks button").forEach((b, i) => b.onclick = async () => {
+        const m = MARKS[i];
+        s.marks = s.marks || {};
+        if (s.marks[d] === m) delete s.marks[d]; else s.marks[d] = m;
+        await save(); renderClass();
+      });
+      tr.querySelector(".edit-btn").onclick = () => {
+        editingStudent = s;
+        $("editSid").value = s.id || "";
+        $("editSname").value = s.name || "";
+        $("editSex").value = s.sex || "";
+        $("editDlg").showModal();
+        $("editSname").focus();
+      };
+      tbody.append(tr);
+    }
+  }
+
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+
+  // Events
+  $("homeBtn").onclick = () => renderHome();
+  $("copyActiveLinkBtn").onclick = () => { if (activeId) copyControlLink(activeId); };
+  $("lockClassBtn").onclick = () => {
+    if (!activeId) return;
+    unlockedSession.delete(activeId);
+    renderHome();
+  };
+  $("changePwBtn").onclick = async () => {
+    const c = curClass();
+    if (!c) return;
+    const nextPw = await askPwDialog({
+      title: `Change password for ${c.name}`,
+      desc: "Set a new password for this class.",
+      requireConfirm: true,
+      submitLabel: "Update password"
+    });
+    if (!nextPw) return;
+    c.pwHash = await hashPw(nextPw);
+    await save();
+    $("msg").textContent = "Class password updated.";
+  };
+
+  $("classForm").onsubmit = async e => {
+    e.preventDefault();
+    $("homeErr").textContent = "";
+    $("homeMsg").textContent = "";
+    const name = $("className").value.trim();
+    const pw = $("classPw").value;
+    const pw2 = $("classPw2").value;
+    if (!name) return;
+    if (pw.length < 4) { $("homeErr").textContent = "Password must be at least 4 characters."; return; }
+    if (pw !== pw2) { $("homeErr").textContent = "Passwords do not match."; return; }
+
+    const newClass = {
+      id: uid(),
+      name,
+      pwHash: await hashPw(pw),
+      students: []
+    };
+    state.classes.push(newClass);
+    unlockedSession.add(newClass.id);
+    await save();
+
+    $("className").value = "";
+    $("classPw").value = "";
+    $("classPw2").value = "";
+    renderHome();
+    $("homeMsg").textContent = `Created "${name}" with its own password.`;
+  };
+
+  $("linkCopy").onclick = async () => {
+    try { await navigator.clipboard.writeText($("linkInput").value); } catch {}
+  };
+
+  $("editCancel").onclick = () => {
+    editingStudent = null;
+    $("editDlg").close();
+  };
+
+  $("editRemoveBtn").onclick = async () => {
+    const c = curClass();
+    const s = editingStudent;
+    if (!c || !s) return;
+    const okPw = await verifyClassPassword(c, {
+      title: `Delete ${s.name}`,
+      desc: "Enter this class's password to delete this student.",
+      submitLabel: "Verify",
+      markUnlocked: false
+    });
+    if (!okPw) return;
+    if (!await confirmDel(`Delete ${s.name}?`)) return;
+    c.students = c.students.filter(x => x !== s);
+    editingStudent = null;
+    $("editDlg").close();
+    await save();
+    renderClass();
+    $("msg").textContent = `Deleted ${s.name}.`;
+  };
+
+  $("editForm").onsubmit = async e => {
+    e.preventDefault();
+    if (!editingStudent) return;
+    const name = $("editSname").value.trim();
+    if (!name) return;
+    editingStudent.id = $("editSid").value.trim();
+    editingStudent.name = name;
+    editingStudent.sex = $("editSex").value;
+    editingStudent = null;
+    $("editDlg").close();
+    await save();
+    renderClass();
+    $("msg").textContent = "Student updated.";
+  };
+
+  $("addForm").onsubmit = async e => {
+    e.preventDefault();
+    const c = curClass(); if (!c) return;
+    const name = $("sname").value.trim(); if (!name) return;
+    c.students = c.students || [];
+    c.students.push({ id: $("sid").value.trim(), name, sex: $("sex").value, marks: {} });
+    $("sid").value = ""; $("sname").value = ""; $("sex").value = "";
+    await save(); renderClass(); $("sname").focus();
+  };
+
+  $("allP").onclick = async () => {
+    const c = curClass(); if (!c) return;
+    const d = $("date").value || today();
+    for (const s of c.students || []) { s.marks = s.marks || {}; if (!s.marks[d]) s.marks[d] = "P"; }
+    await save(); renderClass();
+  };
+
+  $("date").onchange = $("search").oninput = renderClass;
+
+  // Excel import / template / export
+  $("importBtn").onclick = () => $("file").click();
+  $("file").onchange = async () => {
+    const f = $("file").files[0]; $("file").value = "";
+    if (!f) return;
+    if (typeof XLSX === "undefined") { $("msg").textContent = "SheetJS not loaded; .xlsx import requires network or inline bundle."; return; }
+    const c = curClass(); if (!c) return;
+    const wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+    const pick = (r, names) => {
+      for (const k of Object.keys(r)) if (names.includes(k.trim().toLowerCase())) return String(r[k]).trim();
+      return "";
+    };
+    c.students = c.students || [];
+    let added = 0;
+    for (const r of rows) {
+      const name = pick(r, ["name", "student", "student name", "full name", "ឈ្មោះ"]);
+      if (!name) continue;
+      const id = pick(r, ["id", "student id", "code", "អត្តលេខ"]);
+      const sex = pick(r, ["sex", "gender", "ភេទ"]).toUpperCase();
+      c.students.push({ id, name, sex: sex === "ស" || sex === "ប" ? sex : "", marks: {} });
+      added++;
+    }
+    await save(); renderClass();
+    $("msg").textContent = `Imported ${added} student(s) from ${f.name}.`;
+  };
+
+  $("template").onclick = () => {
+    if (typeof XLSX === "undefined") { $("msg").textContent = "SheetJS not loaded; .xlsx template requires network or inline bundle."; return; }
+    const ws = XLSX.utils.aoa_to_sheet([["ID", "Name", "Sex"], ["1", "កាង ថា", "ប"], ["2", "កាន កែវ", "ស"]]);
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Students");
+    XLSX.writeFile(wb, "students-template.xlsx");
+  };
+
+  $("export").onclick = () => {
+    const c = curClass(); if (!c) return;
+    if (typeof XLSX === "undefined") { $("msg").textContent = "SheetJS not loaded; .xlsx export requires network or inline bundle."; return; }
+    const list = c.students || [];
+    const selDate = $("date").value || today();
+    const ym = selDate.slice(0, 7); // YYYY-MM
+    const monthIdx = Math.max(0, Math.min(11, parseInt(selDate.slice(5, 7), 10) - 1));
+    const khMonth = KHMER_MONTHS[monthIdx];
+    const school = $("exportSchool").value.trim() || "វិទ្យាល័យ ហ៊ុន សែន មិត្តភាព";
+    const acadYear = $("exportYear").value.trim() || "២០២៦-២០២៧";
+
+    const row = () => Array(37).fill(null);
+
+    const r1 = row(); r1[21] = "ព្រះរាជាណាចក្រកម្ពុជា";
+    const r2 = row(); r2[0] = school; r2[21] = "ជាតិ សាសនា ព្រះមហាក្សត្រ";
+    const r3 = row();
+    r3[5] = "បញ្ជីសម្រង់អវត្តមានសិស្សប្រចាំថ្ងៃ    សម្រាប់ថ្នាក់ទី   ";
+    r3[15] = c.name || "";
+    r3[21] = `ខែ ${khMonth}`;
+    r3[24] = `ឆ្នាំសិក្សា ${acadYear}`;
+
+    const r4 = row();
+    r4[0] = "ល.រ";
+    r4[1] = "គោត្តនាម\u200b និងនាម";
+    r4[2] = "ភេទ";
+    for (let d = 1; d <= 31; d++) r4[2 + d] = d;
+    r4[34] = "P";
+    r4[35] = "A";
+    r4[36] = "សរុប";
+
+    const r5 = row();
+
+    const aoa = [r1, r2, r3, r4, r5];
+    let grandP = 0, grandA = 0, femaleCount = 0;
+
+    list.forEach((s, i) => {
+      const dr = row();
+      dr[0] = i + 1;
+      dr[1] = s.name || "";
+      dr[2] = s.sex || "";
+      if (s.sex === "ស") femaleCount++;
+
+      let p = 0, a = 0;
+      for (let day = 1; day <= 31; day++) {
+        const key = `${ym}-${String(day).padStart(2, "0")}`;
+        const m = s.marks?.[key] || "";
+        if (m) {
+          dr[2 + day] = m;
+          if (m === "P") p++;
+          if (m === "A") a++;
+        }
+      }
+      dr[34] = p;
+      dr[35] = a;
+      dr[36] = p + a;
+      grandP += p;
+      grandA += a;
+      aoa.push(dr);
+    });
+
+    const dataStart = 6; // 1-based Excel row
+    const dataEnd = dataStart + list.length - 1;
+    const totalRowIdx = aoa.length; // 0-based
+
+    const rt = row();
+    rt[0] = "សរុប";
+    rt[34] = grandP;
+    rt[35] = grandA;
+    rt[36] = grandP + grandA;
+    aoa.push(rt);
+
+    const totalMarked = grandP + grandA;
+    const absentPct = totalMarked ? ((grandA / totalMarked) * 100).toFixed(1) : "0";
+
+    const rs = row();
+    rs[1] = "សិស្សសរុបចំនួន";
+    rs[2] = list.length;
+    rs[3] = "នាក់";
+    rs[5] = "ស្រី";
+    rs[6] = femaleCount;
+    rs[8] = "នាក់";
+    rs[11] = "ភាគរយអវត្តមាន";
+    rs[16] = absentPct;
+    rs[17] = "%";
+    rs[21] = "ថ្ងៃ                ខែ           ឆ្នាំ             ស័ក ព.ស ២៥៧  ";
+    aoa.push(rs);
+
+    const rf1 = row(); rf1[21] = "ក្រុងព្រះសីហ\u200bនុ ថ្ងៃទី      ខែ         ឆ្នាំ២០២  "; aoa.push(rf1);
+    const rf2 = row(); rf2[23] = "ហត្ថលេខាគ្រូទទួលបន្ទុកថ្នាក់"; aoa.push(rf2);
+    const rf3 = row(); rf3[0] = "បានឃើញ និងឯកភាព"; aoa.push(rf3);
+    const rf4 = row(); rf4[0] = "នាយក"; aoa.push(rf4);
+    const rf5 = row(); rf5[31] = "ពីន គុយ"; aoa.push(rf5);
+
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+    // Match merges from Book1q.xlsx (List sheet)
+    const rTotal = totalRowIdx; // 0-based
+    ws["!merges"] = [
+      { s: { r: 0, c: 21 }, e: { r: 0, c: 36 } }, // V1:AK1
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 10 } },  // A2:K2
+      { s: { r: 1, c: 21 }, e: { r: 1, c: 36 } }, // V2:AK2
+      { s: { r: 2, c: 0 }, e: { r: 2, c: 13 } },  // A3:N3
+      { s: { r: 2, c: 15 }, e: { r: 2, c: 16 } }, // P3:Q3
+      { s: { r: 2, c: 19 }, e: { r: 2, c: 24 } }, // T3:Y3
+      { s: { r: 2, c: 26 }, e: { r: 2, c: 36 } }, // AA3:AK3
+      { s: { r: 3, c: 0 }, e: { r: 4, c: 0 } },   // A4:A5
+      { s: { r: 3, c: 1 }, e: { r: 4, c: 1 } },   // B4:B5
+      { s: { r: 3, c: 2 }, e: { r: 4, c: 2 } },   // C4:C5
+      { s: { r: 3, c: 34 }, e: { r: 4, c: 34 } }, // AI4:AI5
+      { s: { r: 3, c: 35 }, e: { r: 4, c: 35 } }, // AJ4:AJ5
+      { s: { r: 3, c: 36 }, e: { r: 4, c: 36 } }, // AK4:AK5
+      { s: { r: rTotal, c: 0 }, e: { r: rTotal, c: 33 } },       // A..AH total label
+      { s: { r: rTotal + 1, c: 6 }, e: { r: rTotal + 1, c: 7 } },
+      { s: { r: rTotal + 1, c: 11 }, e: { r: rTotal + 1, c: 14 } },
+      { s: { r: rTotal + 1, c: 15 }, e: { r: rTotal + 1, c: 16 } },
+      { s: { r: rTotal + 1, c: 21 }, e: { r: rTotal + 1, c: 36 } },
+      { s: { r: rTotal + 2, c: 21 }, e: { r: rTotal + 2, c: 36 } },
+      { s: { r: rTotal + 3, c: 23 }, e: { r: rTotal + 3, c: 36 } },
+      { s: { r: rTotal + 4, c: 0 }, e: { r: rTotal + 4, c: 5 } },
+      { s: { r: rTotal + 5, c: 0 }, e: { r: rTotal + 5, c: 5 } },
+      { s: { r: rTotal + 6, c: 31 }, e: { r: rTotal + 6, c: 34 } }
+    ];
+
+    ws["!cols"] = [
+      { wch: 5 },  // ល.រ
+      { wch: 24 }, // គោត្តនាម និងនាម
+      { wch: 6 },  // ភេទ
+      ...Array(31).fill({ wch: 4 }), // Days 1..31
+      { wch: 5 },  // P
+      { wch: 5 },  // A
+      { wch: 7 }   // សរុប
+    ];
+
+    // Add live Excel formulas for P, A, សរុប when students exist
+    if (list.length > 0) {
+      for (let r = dataStart; r <= dataEnd; r++) {
+        ws[`AI${r}`] = { t: "n", f: `COUNTIF(D${r}:AH${r},"P")`, v: aoa[r - 1][34] };
+        ws[`AJ${r}`] = { t: "n", f: `COUNTIF(D${r}:AH${r},"A")`, v: aoa[r - 1][35] };
+        ws[`AK${r}`] = { t: "n", f: `AI${r}+AJ${r}`, v: aoa[r - 1][36] };
+      }
+    }
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "List");
+    XLSX.writeFile(wb, `${(c.name || "attendance").replace(/[^\w-]+/g, "_")}_${ym}.xlsx`);
+  };
+
+
+  $("exportPdf").onclick = () => {
+    const c = curClass(); if (!c) return;
+    const list = c.students || [];
+    const selDate = $("date").value || today();
+    const ym = selDate.slice(0, 7); // YYYY-MM
+    const monthIdx = Math.max(0, Math.min(11, parseInt(selDate.slice(5, 7), 10) - 1));
+    const khMonth = KHMER_MONTHS[monthIdx];
+    const school = $("exportSchool").value.trim() || "វិទ្យាល័យ ហ៊ុន សែន មិត្តភាព";
+    const acadYear = $("exportYear").value.trim() || "២០២៦-២០២៧";
+
+    let grandP = 0, grandA = 0, femaleCount = 0;
+    const rowsHtml = list.map((s, i) => {
+      if (s.sex === "ស") femaleCount++;
+      let p = 0, a = 0;
+      let daysHtml = "";
+      for (let day = 1; day <= 31; day++) {
+        const key = `${ym}-${String(day).padStart(2, "0")}`;
+        const m = s.marks?.[key] || "";
+        if (m === "P") p++;
+        if (m === "A") a++;
+        const cls = m === "A" ? "mark-a" : m === "P" ? "mark-p" : "";
+        daysHtml += `<td class="day ${cls}">${esc(m)}</td>`;
+      }
+      grandP += p;
+      grandA += a;
+      return `<tr>
+        <td class="c">${i + 1}</td>
+        <td class="name">${esc(s.name)}</td>
+        <td class="c">${esc(s.sex)}</td>
+        ${daysHtml}
+        <td class="c">${p || ""}</td>
+        <td class="c">${a || ""}</td>
+        <td class="c">${(p + a) || ""}</td>
+      </tr>`;
+    }).join("");
+
+    const totalMarked = grandP + grandA;
+    const absentPct = totalMarked ? ((grandA / totalMarked) * 100).toFixed(1) : "0";
+    const dayHeaders = Array.from({ length: 31 }, (_, i) => `<th class="day">${i + 1}</th>`).join("");
+
+    const docHtml = `<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<title>${esc(c.name)} - Attendance ${ym}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&display=swap">
+<style>
+  @page { size: A4 portrait; margin: 8mm 5mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Noto Sans Khmer", "Khmer OS Battambang", "Khmer OS", Arial, sans-serif;
+    font-size: 7.5px;
+    color: #000;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 4px;
+  }
+  .school { font-weight: 700; font-size: 11px; padding-top: 14px; }
+  .kingdom { text-align: center; font-weight: 700; font-size: 11px; line-height: 1.5; }
+  .title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 6px 0 8px;
+    font-size: 8.5px;
+    font-weight: 600;
+  }
+  .title-row span { margin-right: 12px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  th, td {
+    border: 1px solid #000;
+    padding: 2px 1px;
+    line-height: 1.3;
+    word-wrap: break-word;
+  }
+  th {
+    background: #f2f2f2;
+    text-align: center;
+    font-weight: 700;
+    font-size: 7px;
+  }
+  td.c { text-align: center; }
+  td.name { padding-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  th.no, td.no { width: 18px; }
+  th.sname, td.sname { width: 88px; }
+  th.sex, td.sex { width: 18px; }
+  th.day, td.day { width: 12.5px; text-align: center; font-size: 6.5px; padding: 1px 0; }
+  th.sum, td.sum { width: 16px; text-align: center; font-size: 7px; }
+  th.tot, td.tot { width: 22px; text-align: center; font-size: 7px; }
+  .mark-a { color: #c00; font-weight: 700; }
+  .mark-p { color: #000; }
+  .total-row td { font-weight: 700; background: #fafafa; }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 8px;
+    font-size: 8px;
+  }
+  .summary-stats span { margin-right: 16px; }
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+    font-size: 8px;
+    text-align: center;
+  }
+  .sig-left { width: 30%; padding-top: 18px; }
+  .sig-right { width: 42%; }
+  .sig-space { height: 42px; }
+  .no-print-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 10px;
+    background: #f4f6f8;
+    border-bottom: 1px solid #dde3ea;
+    margin-bottom: 10px;
+  }
+  .btn-action {
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-print { background: #1d5fd1; color: #fff; }
+  .btn-pdf { background: #c0362c; color: #fff; }
+  .print-hint { font-size: 11px; color: #5d6b7c; }
+  #sheet { width: 200mm; background: #fff; display: flow-root; }
+  @media print {
+    .no-print-bar { display: none !important; }
+    body { margin: 0; }
+    #page { width: 200mm; height: 280mm; overflow: hidden; break-inside: avoid; }
+    #sheet { transform: scale(var(--z, 1)); transform-origin: 0 0; }
+  }
+</style>
+</head>
+<body>
+  <div class="no-print-bar">
+    <button class="btn-action btn-print" onclick="window.print()">Print</button>
+    <button class="btn-action btn-pdf" onclick="saveAsPdf()">Save as PDF</button>
+    <span class="print-hint">Click "Save as PDF" to download automatically, or "Print" to print.</span>
+  </div>
+  <div id="page"><div id="sheet">
+  <div class="header-top">
+    <div class="school">${esc(school)}</div>
+    <div class="kingdom">
+      ព្រះរាជាណាចក្រកម្ពុជា<br>
+      ជាតិ សាសនា ព្រះមហាក្សត្រ
+    </div>
+  </div>
+  <div class="title-row">
+    <div>
+      <span>បញ្ជីសម្រង់អវត្តមានសិស្សប្រចាំថ្ងៃ សម្រាប់ថ្នាក់ទី <strong>${esc(c.name)}</strong></span>
+      <span>ខែ <strong>${esc(khMonth)}</strong></span>
+    </div>
+    <div>ឆ្នាំសិក្សា <strong>${esc(acadYear)}</strong></div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th class="no">ល.រ</th>
+        <th class="sname">គោត្តនាម\u200b និងនាម</th>
+        <th class="sex">ភេទ</th>
+        ${dayHeaders}
+        <th class="sum">P</th>
+        <th class="sum">A</th>
+        <th class="tot">សរុប</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rowsHtml || `<tr><td colspan="37" class="c" style="padding:12px">គ្មានទិន្នន័យសិស្ស</td></tr>`}
+      <tr class="total-row">
+        <td colspan="34" style="text-align:right;padding-right:8px">សរុប</td>
+        <td class="c">${grandP}</td>
+        <td class="c">${grandA}</td>
+        <td class="c">${grandP + grandA}</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="summary-row">
+    <div class="summary-stats">
+      <span>សិស្សសរុបចំនួន <strong>${list.length}</strong> នាក់</span>
+      <span>ស្រី <strong>${femaleCount}</strong> នាក់</span>
+      <span>ភាគរយអវត្តមាន <strong>  %</strong></span> 
+    </div>
+    <div style="white-space:nowrap">ថ្ងៃ<span style="display:inline-block;width:62px"></span>ខែ<span style="display:inline-block;width:60px"></span>ឆ្នាំ<span style="display:inline-block;width:58px"></span>ស័ក ព.ស ២៥៧ <span style="display:inline-block;width:12px"></span></div>
+  </div>
+  <div class="footer">
+    <div class="sig-left">
+      បានឃើញ និងឯកភាព<br>
+      <strong>នាយក</strong>
+    </div>
+    <div class="sig-right">
+      ក្រុងព្រះសីហនុ ថ្ងៃទី..............ខែ..............ឆ្នាំ២០២....<br>
+      <strong>ហត្ថលេខាគ្រូទទួលបន្ទុកថ្នាក់</strong>
+      <div class="sig-space"></div>
+      <strong></strong>
+    </div>
+  </div>
+  </div></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
+  <script>
+    // Make the sheet exactly one A4 page: stretch rows if short, shrink if long.
+    function fitPage() {
+      const sheet = document.getElementById('sheet');
+      const rows = Array.from(sheet.querySelectorAll('tbody tr'));
+      const ratio = 279 / 200;
+      rows.forEach(r => r.style.height = '');
+      sheet.style.width = '200mm';
+      sheet.style.removeProperty('--z');
+      const base = sheet.offsetWidth;
+      let w = base;
+      for (let i = 0; i < 6 && sheet.offsetHeight > w * ratio; i++) {
+        w = Math.ceil(sheet.offsetHeight / ratio);
+        sheet.style.width = w + 'px';
+      }
+      const extra = (w * ratio - sheet.offsetHeight) / rows.length;
+      if (extra > 0) {
+        const heights = rows.map(r => r.getBoundingClientRect().height);
+        rows.forEach((r, i) => r.style.height = (heights[i] + extra) + 'px');
+      }
+      sheet.style.setProperty('--z', base / w);
+    }
+    document.fonts.ready.then(fitPage);
+    window.addEventListener('load', fitPage);
+    window.addEventListener('beforeprint', fitPage);
+
+    async function saveAsPdf() {
+      if (typeof html2canvas === 'undefined' || !window.jspdf) { window.print(); return; }
+      const btn = document.querySelector('.btn-pdf');
+      btn.textContent = 'Downloading...'; btn.disabled = true;
+      try {
+        await document.fonts.ready;
+        fitPage();
+        const canvas = await html2canvas(document.getElementById('sheet'), { scale: 3, useCORS: true });
+        const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+        const k = Math.min(200 / canvas.width, 281 / canvas.height);
+        const w = canvas.width * k, h = canvas.height * k;
+        pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', (210 - w) / 2, 8, w, h);
+        pdf.save(document.title.replace(/[^\\w-]+/g, '_') + '.pdf');
+      } catch (e) {
+        window.print();
+      }
+      btn.textContent = 'Save as PDF'; btn.disabled = false;
+    }
+  <\/script>
+</body>
+</html>`;
+
+    const win = window.open("", "_blank");
+    if (!win) {
+      $("msg").textContent = "Popup blocked. Please allow popups to export PDF.";
+      return;
+    }
+    win.document.open();
+    win.document.write(docHtml);
+    win.document.close();
+  };
+
+  // Init
+  (async () => {
+    db = await openDB();
+    const saved = await idbGet("state");
+    if (saved && Array.isArray(saved.classes)) {
+      state = saved;
+    }
+    $("date").value = today();
+
+    const requestedId = readRequestedClassId();
+    if (requestedId) {
+      await openClass(requestedId);
+    } else {
+      renderHome();
+    }
+  })();
+})();
+</script>
+</body>
+</html>
