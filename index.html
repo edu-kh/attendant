@@ -44,17 +44,50 @@ th{font-size:12px;color:var(--mut)}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;max-width:380px;width:calc(100% - 24px);padding:16px}
 dialog input{width:100%;margin-top:8px}
 .link-box{width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;margin-top:8px}
+/* Student list */
+.scroll{overflow:visible}
+#search{margin-bottom:12px;border-radius:999px;padding:10px 18px;background:var(--bg)}
+.list,.list tbody{display:block}
+.list thead{display:none}
+.list tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 12px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px}
+.list td{display:block;padding:0;border:0;white-space:normal;min-width:0}
+.list tr:hover{border-color:var(--acc)}
+.list tr[data-mark=P]{background:color-mix(in srgb,var(--p) 8%,var(--card))}
+.list tr[data-mark=A]{background:color-mix(in srgb,var(--a) 8%,var(--card))}
+.avatar{min-width:40px;max-width:96px;height:40px;padding:0 6px;border-radius:999px;overflow:hidden;white-space:nowrap;font-size:13px;display:grid;place-items:center;font-weight:700;color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--card))}
+.sname{font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.list .marks{gap:2px;padding:3px;border-radius:999px;background:var(--bg)}
+.list .marks button{width:40px;height:34px;border:0;border-radius:999px;background:transparent;color:var(--mut)}
+.list .edit-btn{width:34px;height:34px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--mut)}
+.list .edit-btn:hover{background:var(--bg);color:var(--ink)}
+@media (max-width:420px){.list tr{gap:8px;padding:10px 8px}}
+/* Mobile menu */
+#moreBtn{display:none;width:40px;height:40px;padding:0;font-size:22px;border-radius:50%}
+#menu{flex-basis:100%;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+#menu:not([hidden]){display:flex}
+#menu>button,#menu .row>*{width:100%!important;margin:0;text-align:left}
+#menu .row{flex-direction:column;margin-top:0!important}
+#app:has(#homeBtn[hidden]) :is(#moreBtn,#menu){display:none!important}
+@media (max-width:600px){#moreBtn{display:block}#addForm+.row{margin:0}}
+/* Sticky header */
+#app>.row.card{position:sticky;top:0;z-index:10;box-shadow:0 4px 12px rgb(0 0 0/.12)}
+#menu{max-height:60vh;overflow-y:auto;flex-wrap:nowrap}
+#menu>*{flex-shrink:0}
+/* Sex dropdown */
+select.pick{border-radius:999px;padding:8px 16px;background:var(--card);cursor:pointer}
 </style>
 </head>
 <body>
 <main class="wrap" id="app">
   <div class="row card">
+    <button type="button" id="moreBtn" aria-label="More options" aria-expanded="false" aria-controls="menu"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="margin:auto;width:20px;height:20px"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <h1 class="grow" id="topTitle">Class Attendance — Home</h1>
     <span class="mut" id="status" role="status"></span>
     <button id="homeBtn" hidden>Home</button>
     <button id="copyActiveLinkBtn" hidden>Copy link</button>
     <button id="changePwBtn" hidden>Change password</button>
     <button id="lockClassBtn" hidden>Lock class</button>
+    <div id="menu" hidden></div>
   </div>
 
   <!-- HOME VIEW -->
@@ -88,7 +121,7 @@ dialog input{width:100%;margin-top:8px}
       <form class="row" id="addForm">
         <input id="sid" placeholder="ID" aria-label="Student ID" maxlength="30" style="width:50px">
         <input id="sname" class="grow" placeholder="Student name" aria-label="Student name" maxlength="100">
-        <select id="sex" aria-label="Gender"><option value="">ភេទ</option><option>ប</option><option>ស</option></select>
+        <select id="sex" class="pick" aria-label="Gender"><option value="" disabled selected hidden>ភេទ</option><option>ប</option><option>ស</option></select>
         <button class="main">Add</button>
       </form>
       <div class="row" style="margin-top:10px">
@@ -113,7 +146,7 @@ dialog input{width:100%;margin-top:8px}
       </div>
       <p class="mut">P = ច្បាប, A = អត់ច្បាប់ </p>
       <input id="search" placeholder="Search name or ID" aria-label="Search student" style="width:100%">
-      <div class="scroll"><table>
+      <div class="scroll"><table class="list">
         <thead><tr><th>ID</th><th>Name</th><th>Sex</th><th>Mark</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
@@ -165,11 +198,7 @@ dialog input{width:100%;margin-top:8px}
     <label class="mut" for="editSname" style="display:block;margin-top:8px">Student name</label>
     <input id="editSname" maxlength="100" required>
     <label class="mut" for="editSex" style="display:block;margin-top:8px">Gender</label>
-    <select id="editSex" style="width:100%;margin-top:4px">
-      <option value="">ភេទ</option>
-      <option>ប</option>
-      <option>ស</option>
-    </select>
+    <select id="editSex" class="pick" aria-label="Gender" style="width:100%;margin-top:4px"><option value="" disabled selected hidden>ភេទ</option><option>ប</option><option>ស</option></select>
     <div class="row" style="margin-top:12px;justify-content:space-between">
       <button class="del del-icon-btn" type="button" id="editRemoveBtn" aria-label="Delete student" title="Delete student">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
@@ -502,7 +531,8 @@ dialog input{width:100%;margin-top:8px}
     for (const s of filtered) {
       const tr = document.createElement("tr");
       const cur = s.marks?.[d] || "";
-      tr.innerHTML = `<td>${esc(s.id)}</td><td>${esc(s.name)}</td><td>${esc(s.sex)}</td>`
+      tr.dataset.mark = cur;
+      tr.innerHTML = `<td><div class="avatar" title="Student ID">${esc(s.id || "–")}</div></td><td><div class="sname">${esc(s.name)}</div></td>`
         + `<td><div class="marks">${MARKS.map(m => `<button class="${m}" aria-pressed="${cur === m}">${m}</button>`).join("")}</div></td>`
         + `<td><button class="edit-btn" type="button" aria-label="Edit" title="Edit">${PEN_SVG}</button></td>`;
       tr.querySelectorAll(".marks button").forEach((b, i) => b.onclick = async () => {
@@ -764,7 +794,7 @@ dialog input{width:100%;margin-top:8px}
     const rf2 = row(); rf2[23] = "ហត្ថលេខាគ្រូទទួលបន្ទុកថ្នាក់"; aoa.push(rf2);
     const rf3 = row(); rf3[0] = "បានឃើញ និងឯកភាព"; aoa.push(rf3);
     const rf4 = row(); rf4[0] = "នាយក"; aoa.push(rf4);
-    const rf5 = row(); rf5[31] = "សេង ចាន់វុទ្ធី"; aoa.push(rf5);
+    const rf5 = row(); rf5[31] = "ពីន គុយ"; aoa.push(rf5);
 
     const ws = XLSX.utils.aoa_to_sheet(aoa);
 
@@ -1017,7 +1047,7 @@ dialog input{width:100%;margin-top:8px}
     <div class="summary-stats">
       <span>សិស្សសរុបចំនួន <strong>${list.length}</strong> នាក់</span>
       <span>ស្រី <strong>${femaleCount}</strong> នាក់</span>
-      <span>ភាគរយអវត្តមាន <strong>${absentPct} %</strong></span>
+      <span>ភាគរយអវត្តមាន <strong>  %</strong></span>
     </div>
     <div style="white-space:nowrap">ថ្ងៃ<span style="display:inline-block;width:56px"></span>ខែ<span style="display:inline-block;width:54px"></span>ឆ្នាំ<span style="display:inline-block;width:54px"></span>ស័ក ព.ស ២៥៧ <span style="display:inline-block;width:12px"></span></div>
   </div>
@@ -1101,10 +1131,9 @@ dialog input{width:100%;margin-top:8px}
 
   (() => {
     const bar = document.createElement("div");
-    bar.style.cssText = "display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:8px";
     bar.innerHTML = '<button type="button">Sync now</button><span class="mut" role="status"></span>';
-    document.body.prepend(bar);
     const [syncBtn, note] = bar.children;
+    $("menu").before(syncBtn, note);
     const content = c => { const { rev, synced, ...data } = c; return JSON.stringify(data); };
 
     async function call(body) {
@@ -1169,6 +1198,22 @@ dialog input{width:100%;margin-top:8px}
     setTimeout(() => sync(false), 2000);
     setInterval(() => sync(false), 20000);
     window.addEventListener("online", () => sync(false));
+  })();
+
+  // Mobile menu: move the class actions into it on narrow screens
+  (() => {
+    const items = [$("homeBtn"), $("copyActiveLinkBtn"), $("changePwBtn"), $("lockClassBtn"), $("addForm").nextElementSibling];
+    const spots = items.map(el => { const c = document.createComment(""); el.before(c); return c; });
+    const mq = window.matchMedia("(max-width:600px)");
+    const show = open => { $("menu").hidden = !open; $("moreBtn").setAttribute("aria-expanded", open); };
+    const place = () => {
+      items.forEach((el, i) => mq.matches ? $("menu").append(el) : spots[i].after(el));
+      show(false);
+    };
+    mq.addEventListener("change", place);
+    $("moreBtn").onclick = () => show($("menu").hidden);
+    $("menu").addEventListener("click", e => { if (e.target.closest("button")) show(false); });
+    place();
   })();
 
   // Init
