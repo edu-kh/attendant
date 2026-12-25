@@ -86,8 +86,8 @@ dialog input{width:100%;margin-top:8px}
     <section class="card">
       <h2>Add student</h2>
       <form class="row" id="addForm">
-        <input id="sid" placeholder="ល.រ" aria-label="Student ID" maxlength="30" style="width:50px">
-        <input id="sname" class="grow" placeholder="ឈ្មោះសិស្ស" aria-label="Student name" maxlength="100">
+        <input id="sid" placeholder="ID" aria-label="Student ID" maxlength="30" style="width:50px">
+        <input id="sname" class="grow" placeholder="Student name" aria-label="Student name" maxlength="100">
         <select id="sex" aria-label="Gender"><option value="">ភេទ</option><option>ប</option><option>ស</option></select>
         <button class="main">Add</button>
       </form>
@@ -160,11 +160,11 @@ dialog input{width:100%;margin-top:8px}
 <dialog id="editDlg">
   <form id="editForm">
     <h2>Edit student</h2>
-    <label class="mut" for="editSid">ល.រ</label>
+    <label class="mut" for="editSid">ID (optional)</label>
     <input id="editSid" maxlength="30">
-    <label class="mut" for="editSname" style="display:block;margin-top:8px">ឈ្មោះសិស្ស</label>
+    <label class="mut" for="editSname" style="display:block;margin-top:8px">Student name</label>
     <input id="editSname" maxlength="100" required>
-    <label class="mut" for="editSex" style="display:block;margin-top:8px">ភេទ</label>
+    <label class="mut" for="editSex" style="display:block;margin-top:8px">Gender</label>
     <select id="editSex" style="width:100%;margin-top:4px">
       <option value="">ភេទ</option>
       <option>ប</option>
@@ -493,7 +493,7 @@ dialog input{width:100%;margin-top:8px}
     }
     $("status").textContent = `${marked}/${list.length} marked on ${d}`;
     $("stats").innerHTML = [
-      ["សិស្សសរុប", list.length, ""], ["មានច្បាប់", dayT.P, "p"], ["អត់ច្បាប់", dayT.A, "a"]
+      ["Students", list.length, ""], ["Present", dayT.P, "p"], ["Absent", dayT.A, "a"]
     ].map(([l, v, cl]) => `<div class="stat"><span class="mut">${l}</span><b style="color:var(--${cl || "ink"})">${v}</b></div>`).join("");
 
     const tbody = $("rows");
@@ -668,7 +668,7 @@ dialog input{width:100%;margin-top:8px}
 
   $("template").onclick = () => {
     if (typeof XLSX === "undefined") { $("msg").textContent = "SheetJS not loaded; .xlsx template requires network or inline bundle."; return; }
-    const ws = XLSX.utils.aoa_to_sheet([["ID", "Name", "Sex"], ["1", "កាង ថា", "ប"], ["2", "កាន កែវ", "ស"]]);
+    const ws = XLSX.utils.aoa_to_sheet([["ID", "Name", "Sex"], ["1", "Sok Dara", "ប"], ["2", "Chanthy", "ស"]]);
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Students");
     XLSX.writeFile(wb, "students-template.xlsx");
   };
@@ -764,7 +764,7 @@ dialog input{width:100%;margin-top:8px}
     const rf2 = row(); rf2[23] = "ហត្ថលេខាគ្រូទទួលបន្ទុកថ្នាក់"; aoa.push(rf2);
     const rf3 = row(); rf3[0] = "បានឃើញ និងឯកភាព"; aoa.push(rf3);
     const rf4 = row(); rf4[0] = "នាយក"; aoa.push(rf4);
-    const rf5 = row(); rf5[31] = "ពីន គុយ"; aoa.push(rf5);
+    const rf5 = row(); rf5[31] = "សេង ចាន់វុទ្ធី"; aoa.push(rf5);
 
     const ws = XLSX.utils.aoa_to_sheet(aoa);
 
@@ -1017,9 +1017,9 @@ dialog input{width:100%;margin-top:8px}
     <div class="summary-stats">
       <span>សិស្សសរុបចំនួន <strong>${list.length}</strong> នាក់</span>
       <span>ស្រី <strong>${femaleCount}</strong> នាក់</span>
-      <span>ភាគរយអវត្តមាន <strong>  %</strong></span> 
+      <span>ភាគរយអវត្តមាន <strong>${absentPct} %</strong></span>
     </div>
-    <div style="white-space:nowrap">ថ្ងៃ<span style="display:inline-block;width:62px"></span>ខែ<span style="display:inline-block;width:60px"></span>ឆ្នាំ<span style="display:inline-block;width:58px"></span>ស័ក ព.ស ២៥៧ <span style="display:inline-block;width:12px"></span></div>
+    <div style="white-space:nowrap">ថ្ងៃ<span style="display:inline-block;width:56px"></span>ខែ<span style="display:inline-block;width:54px"></span>ឆ្នាំ<span style="display:inline-block;width:54px"></span>ស័ក ព.ស ២៥៧ <span style="display:inline-block;width:12px"></span></div>
   </div>
   <div class="footer">
     <div class="sig-left">
@@ -1093,6 +1093,89 @@ dialog input{width:100%;margin-top:8px}
     win.document.write(docHtml);
     win.document.close();
   };
+
+  // ---- Cloud sync (Google Apps Script) ----
+  (() => {
+    const bar = document.createElement("div");
+    bar.style.cssText = "display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:8px";
+    bar.innerHTML = '<button type="button">Save to cloud</button><button type="button">Load from cloud</button><button type="button">Cloud login</button><span class="mut" role="status" style="width:100%;text-align:right"></span>';
+    document.body.prepend(bar);
+    const [saveBtn, loadBtn, loginBtn, note] = bar.children;
+    let cred = null;
+    const content = c => { const { rev, synced, ...data } = c; return JSON.stringify(data); };
+    const stored = () => { try { return localStorage.getItem("cloudUrl") || ""; } catch { return ""; } };
+
+    function login() {
+      const url = prompt("Web app link (ends in /exec)", stored());
+      if (!url) return false;
+      const user = prompt("Username");
+      const pass = user && prompt("Password");
+      if (!pass) return false;
+      try { localStorage.setItem("cloudUrl", url.trim()); } catch {}
+      cred = { url: url.trim(), user: user.trim(), pass };
+      note.textContent = "Signed in as " + cred.user;
+      return true;
+    }
+
+    async function call(body) {
+      const res = await fetch(cred.url, { method: "POST", body: JSON.stringify({ ...body, user: cred.user, pass: cred.pass }) });
+      const out = await res.json();
+      if (!out.ok) { if (/password|tries/.test(out.error)) cred = null; throw new Error(out.error); }
+      return out;
+    }
+
+    async function run(task) {
+      if (!cred && !login()) return;
+      saveBtn.disabled = loadBtn.disabled = true;
+      note.textContent = "Working...";
+      try { note.textContent = await task(); }
+      catch (e) { note.textContent = "Cloud error: " + e.message; }
+      saveBtn.disabled = loadBtn.disabled = false;
+    }
+
+    async function upload(list, force) {
+      const sent = list.map(c => ({ rev: c.rev || 0, force, data: JSON.parse(content(c)) }));
+      const { results } = await call({ action: "save", classes: sent });
+      results.forEach((r, i) => {
+        if (r.status !== "saved") return;
+        const c = state.classes.find(x => x.id === r.id);
+        if (c) { c.rev = r.rev; c.synced = JSON.stringify(sent[i].data); }
+      });
+      await save();
+      return results;
+    }
+
+    saveBtn.onclick = () => run(async () => {
+      const changed = state.classes.filter(c => content(c) !== c.synced);
+      if (!changed.length) return "Nothing new to save.";
+      let results = await upload(changed, false);
+      const clash = changed.filter(c => results.some(r => r.id === c.id && r.status === "conflict"));
+      if (clash.length && confirm("The cloud has newer data for: " + clash.map(c => c.name).join(", ") + ". Replace it with yours?")) {
+        results = results.filter(r => r.status !== "conflict").concat(await upload(clash, true));
+      }
+      const n = results.filter(r => r.status === "saved").length;
+      return "Saved " + n + " of " + changed.length + " changed classes.";
+    });
+
+    loadBtn.onclick = () => run(async () => {
+      const { classes } = await call({ action: "load" });
+      let n = 0;
+      for (const { rev, data } of classes) {
+        const i = state.classes.findIndex(c => c.id === data.id);
+        const old = state.classes[i];
+        if (old && old.rev === rev) continue;
+        if (old && content(old) !== old.synced && !confirm("Replace your unsaved changes in " + old.name + " with the cloud copy?")) continue;
+        const next = { ...data, rev, synced: JSON.stringify(data) };
+        if (old) state.classes[i] = next; else state.classes.push(next);
+        n++;
+      }
+      await save();
+      if (curClass()) renderClass(); else renderHome();
+      return "Loaded " + n + " classes.";
+    });
+
+    loginBtn.onclick = () => { cred = null; login(); };
+  })();
 
   // Init
   (async () => {
