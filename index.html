@@ -58,6 +58,7 @@ dialog input{width:100%;margin-top:8px}
 .sname{font-weight:600;font-size:15px;overflow-wrap:anywhere}
 .list .marks{gap:2px;padding:3px;border-radius:999px;background:var(--bg)}
 .list .marks button{width:40px;height:34px;border:0;border-radius:999px;background:transparent;color:var(--mut)}
+.list .marks button[aria-pressed=true]{color:var(--on);font-weight:700;font-size:16px}
 .list .edit-btn{width:34px;height:34px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--mut)}
 .list .edit-btn:hover{background:var(--bg);color:var(--ink)}
 @media (max-width:420px){.list tr{gap:8px;padding:10px 8px}}
@@ -74,7 +75,44 @@ dialog input{width:100%;margin-top:8px}
 #menu{max-height:60vh;overflow-y:auto;flex-wrap:nowrap}
 #menu>*{flex-shrink:0}
 /* Sex dropdown */
-select.pick{border-radius:999px;padding:8px 16px;background:var(--card);cursor:pointer}
+select.pick{appearance:none;min-width:92px;border-radius:999px;padding:8px 36px 8px 16px;font-weight:600;cursor:pointer;background:var(--card) linear-gradient(45deg,transparent 50%,var(--mut) 50%) calc(100% - 19px) 52%/5px 5px no-repeat;background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 19px) 52%,calc(100% - 14px) 52%}
+select.pick:hover{border-color:var(--acc)}
+/* Styled option list, in browsers that support it */
+@supports (appearance:base-select){
+select.pick,select.pick::picker(select){appearance:base-select}
+select.pick{display:inline-flex;align-items:center;min-height:0}
+select.pick::picker-icon{display:none}
+select.pick::picker(select){margin-top:6px;min-width:anchor-size(width);padding:6px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 10px 30px rgb(0 0 0/.18)}
+select.pick option{padding:8px 14px;border-radius:10px;justify-content:center}
+select.pick option::checkmark{display:none}
+select.pick option:hover,select.pick option:focus-visible{background:var(--bg)}
+select.pick option:checked{background:var(--acc);color:var(--on)}
+select.pick option[hidden]{display:none}
+}
+/* Button icons */
+#homeBtn::before,#copyActiveLinkBtn::before,#changePwBtn::before,#lockClassBtn::before,#syncBtn::before,#classForm button::before,#addForm button::before,#importBtn::before,#template::before,#export::before,#exportPdf::before,.class-card button.main::before,.class-card button:nth-child(2)::before,.class-card button.del::before,#dlg button[value=no]::before,#dlg button[value=yes]::before,#pwCancel::before,#pwSubmit::before,#linkCopy::before,#linkDlg form button::before,#editCancel::before,#editForm button[type=submit]::before{content:"";display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#homeBtn::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%2011l9-8%209%208M5%2010v10h14V10%27/%3E%3C/svg%3E")}
+#copyActiveLinkBtn::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M10%2014a4%204%200%200%200%206%200l3-3a4%204%200%200%200-6-6l-1%201M14%2010a4%204%200%200%200-6%200l-3%203a4%204%200%200%200%206%206l1-1%27/%3E%3C/svg%3E")}
+#changePwBtn::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M14%2010a5%205%200%201%200-4%204l1-1h2v-2h2zM15%209l6%206v4h-4%27/%3E%3C/svg%3E")}
+#lockClassBtn::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%2011h12v10H6zM8%2011V7a4%204%200%200%201%208%200v4%27/%3E%3C/svg%3E")}
+#syncBtn::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M20%2011a8%208%200%200%200-14-5L4%208M4%203v5h5M4%2013a8%208%200%200%200%2014%205l2-2M20%2021v-5h-5%27/%3E%3C/svg%3E")}
+#classForm button::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%205v14M5%2012h14%27/%3E%3C/svg%3E")}
+#addForm button::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%205v14M5%2012h14%27/%3E%3C/svg%3E")}
+#importBtn::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2016V4M7%209l5-5%205%205M4%2020h16%27/%3E%3C/svg%3E")}
+#template::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%204v12M7%2011l5%205%205-5M4%2020h16%27/%3E%3C/svg%3E")}
+#export::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%204h16v16H4zM4%2010h16M4%2015h16M10%204v16%27/%3E%3C/svg%3E")}
+#exportPdf::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%203h9l4%204v14H6zM14%203v5h5M9%2013h7M9%2017h7%27/%3E%3C/svg%3E")}
+.class-card button.main::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M10%204h9v16h-9M3%2012h11M10%208l4%204-4%204%27/%3E%3C/svg%3E")}
+.class-card button:nth-child(2)::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M10%2014a4%204%200%200%200%206%200l3-3a4%204%200%200%200-6-6l-1%201M14%2010a4%204%200%200%200-6%200l-3%203a4%204%200%200%200%206%206l1-1%27/%3E%3C/svg%3E")}
+.class-card button.del::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%206h16M9%206V4h6v2M6%206l1%2014h10l1-14%27/%3E%3C/svg%3E")}
+#dlg button[value=no]::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%206l12%2012M18%206L6%2018%27/%3E%3C/svg%3E")}
+#dlg button[value=yes]::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%206h16M9%206V4h6v2M6%206l1%2014h10l1-14%27/%3E%3C/svg%3E")}
+#pwCancel::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%206l12%2012M18%206L6%2018%27/%3E%3C/svg%3E")}
+#pwSubmit::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%2012l5%205%209-10%27/%3E%3C/svg%3E")}
+#linkCopy::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M9%209h11v11H9zM5%2015H4V4h11v1%27/%3E%3C/svg%3E")}
+#linkDlg form button::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%206l12%2012M18%206L6%2018%27/%3E%3C/svg%3E")}
+#editCancel::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%206l12%2012M18%206L6%2018%27/%3E%3C/svg%3E")}
+#editForm button[type=submit]::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%2012l5%205%209-10%27/%3E%3C/svg%3E")}
 </style>
 </head>
 <body>
@@ -991,6 +1029,9 @@ select.pick{border-radius:999px;padding:8px 16px;background:var(--card);cursor:p
   .btn-print { background: #1d5fd1; color: #fff; }
   .btn-pdf { background: #c0362c; color: #fff; }
   .print-hint { font-size: 11px; color: #5d6b7c; }
+  .btn-print::before,.btn-pdf::before{content:"";display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.btn-print::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M7%208V3h10v5M7%2017H4V8h16v9h-3M7%2014h10v7H7z%27/%3E%3C/svg%3E")}
+.btn-pdf::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%204v12M7%2011l5%205%205-5M4%2020h16%27/%3E%3C/svg%3E")}
   #sheet { width: 200mm; background: #fff; display: flow-root; }
   @media print {
     .no-print-bar { display: none !important; }
@@ -1131,7 +1172,7 @@ select.pick{border-radius:999px;padding:8px 16px;background:var(--card);cursor:p
 
   (() => {
     const bar = document.createElement("div");
-    bar.innerHTML = '<button type="button">Sync now</button><span class="mut" role="status"></span>';
+    bar.innerHTML = '<button type="button" id="syncBtn">Sync now</button><span class="mut" role="status"></span>';
     const [syncBtn, note] = bar.children;
     $("menu").before(syncBtn, note);
     const content = c => { const { rev, synced, ...data } = c; return JSON.stringify(data); };
