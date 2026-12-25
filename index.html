@@ -1096,44 +1096,22 @@ dialog input{width:100%;margin-top:8px}
 
   // ---- Cloud sync (Google Apps Script) ----
   // Paste your web app link (ends in /exec) between the quotes:
-  const CLOUD_URL = "https://script.google.com/macros/s/AKfycbzPujeuJ6T82bLOAQ5C8TM_fr5BxUwQviA_FGxZAmUAOqX6E4kkWZ5X4U8Jk4vgFtc9vg/exec";
+  const CLOUD_URL = "https://script.google.com/macros/s/AKfycbwBSBzaS0VkSCHq2pslOn-L4oeZIF50FXsqy3W3t194LudwzU3h-5L-2VFWxXyf2FEeyw/exec";
+  const CLOUD_KEY = "kAUGXI3FB484m3TOIc4mHAbxRsGRiCCt";
 
   (() => {
     const bar = document.createElement("div");
     bar.style.cssText = "display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:8px";
-    bar.innerHTML = '<button type="button">Save to cloud</button><button type="button">Load from cloud</button><button type="button">Cloud login</button><span class="mut" role="status" style="width:100%;text-align:right"></span>';
+    bar.innerHTML = '<button type="button">Sync now</button><span class="mut" role="status"></span>';
     document.body.prepend(bar);
-    const [saveBtn, loadBtn, loginBtn, note] = bar.children;
-    let cred = null;
+    const [syncBtn, note] = bar.children;
     const content = c => { const { rev, synced, ...data } = c; return JSON.stringify(data); };
-    const stored = () => { try { return localStorage.getItem("cloudUrl") || ""; } catch { return ""; } };
-
-    function login() {
-      const url = CLOUD_URL || prompt("Web app link (ends in /exec)", stored());
-      if (!url) return false;
-      const user = prompt("Username");
-      const pass = user && prompt("Password");
-      if (!pass) return false;
-      try { localStorage.setItem("cloudUrl", url.trim()); } catch {}
-      cred = { url: url.trim(), user: user.trim(), pass };
-      note.textContent = "Signed in as " + cred.user;
-      return true;
-    }
 
     async function call(body) {
-      const res = await fetch(cred.url, { method: "POST", body: JSON.stringify({ ...body, user: cred.user, pass: cred.pass }) });
+      const res = await fetch(CLOUD_URL, { method: "POST", body: JSON.stringify({ ...body, key: CLOUD_KEY }) });
       const out = await res.json();
-      if (!out.ok) { if (/password|tries/.test(out.error)) cred = null; throw new Error(out.error); }
+      if (!out.ok) throw new Error(out.error);
       return out;
-    }
-
-    async function run(task) {
-      if (!cred && !login()) return;
-      saveBtn.disabled = loadBtn.disabled = true;
-      note.textContent = "Working...";
-      try { note.textContent = await task(); }
-      catch (e) { note.textContent = "Cloud error: " + e.message; }
-      saveBtn.disabled = loadBtn.disabled = false;
     }
 
     async function upload(list, force) {
@@ -1148,36 +1126,49 @@ dialog input{width:100%;margin-top:8px}
       return results;
     }
 
-    saveBtn.onclick = () => run(async () => {
-      const changed = state.classes.filter(c => content(c) !== c.synced);
-      if (!changed.length) return "Nothing new to save.";
-      let results = await upload(changed, false);
-      const clash = changed.filter(c => results.some(r => r.id === c.id && r.status === "conflict"));
-      if (clash.length && confirm("The cloud has newer data for: " + clash.map(c => c.name).join(", ") + ". Replace it with yours?")) {
-        results = results.filter(r => r.status !== "conflict").concat(await upload(clash, true));
+    // manual = the Sync now button, which may ask questions. Automatic runs never overwrite.
+    let busy = false;
+    async function sync(manual) {
+      if (!CLOUD_URL) { note.textContent = "Cloud link is not set."; return; }
+      if (busy || !db) return;
+      const typing = document.querySelector("dialog[open]") || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
+      if (!manual && typing) return;
+      busy = true;
+      try {
+        const { classes } = await call({ action: "load" });
+        let n = 0;
+        const clash = [];
+        for (const { rev, data } of classes) {
+          const i = state.classes.findIndex(c => c.id === data.id);
+          const old = state.classes[i];
+          if (old && old.rev === rev) continue;
+          if (old && content(old) !== old.synced && content(old) !== JSON.stringify(data)) {
+            if (!manual || !confirm(old.name + " was changed on two devices. OK = use the cloud copy. Cancel = keep yours.")) {
+              if (!manual) { clash.push(old.name); continue; }
+              old.rev = rev;
+              continue;
+            }
+          }
+          const next = { ...data, rev, synced: JSON.stringify(data) };
+          if (old) state.classes[i] = next; else state.classes.push(next);
+          n++;
+        }
+        if (n) { await save(); if (curClass()) renderClass(); else renderHome(); }
+        const changed = state.classes.filter(c => content(c) !== c.synced && !clash.includes(c.name));
+        if (changed.length) await upload(changed, false);
+        note.textContent = clash.length
+          ? "Changed on two devices: " + clash.join(", ") + ". Tap Sync now."
+          : "Synced " + new Date().toLocaleTimeString();
+      } catch (e) {
+        note.textContent = "Not synced (will try again): " + e.message;
       }
-      const n = results.filter(r => r.status === "saved").length;
-      return "Saved " + n + " of " + changed.length + " changed classes.";
-    });
+      busy = false;
+    }
 
-    loadBtn.onclick = () => run(async () => {
-      const { classes } = await call({ action: "load" });
-      let n = 0;
-      for (const { rev, data } of classes) {
-        const i = state.classes.findIndex(c => c.id === data.id);
-        const old = state.classes[i];
-        if (old && old.rev === rev) continue;
-        if (old && content(old) !== old.synced && !confirm("Replace your unsaved changes in " + old.name + " with the cloud copy?")) continue;
-        const next = { ...data, rev, synced: JSON.stringify(data) };
-        if (old) state.classes[i] = next; else state.classes.push(next);
-        n++;
-      }
-      await save();
-      if (curClass()) renderClass(); else renderHome();
-      return "Loaded " + n + " classes.";
-    });
-
-    loginBtn.onclick = () => { cred = null; login(); };
+    syncBtn.onclick = () => sync(true);
+    setTimeout(() => sync(false), 2000);
+    setInterval(() => sync(false), 20000);
+    window.addEventListener("online", () => sync(false));
   })();
 
   // Init
