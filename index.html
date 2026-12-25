@@ -1095,6 +1095,9 @@ dialog input{width:100%;margin-top:8px}
   };
 
   // ---- Cloud sync (Google Apps Script) ----
+  // Paste your web app link (ends in /exec) between the quotes:
+  const CLOUD_URL = "https://script.google.com/macros/s/AKfycbzPujeuJ6T82bLOAQ5C8TM_fr5BxUwQviA_FGxZAmUAOqX6E4kkWZ5X4U8Jk4vgFtc9vg/exec";
+
   (() => {
     const bar = document.createElement("div");
     bar.style.cssText = "display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:8px";
@@ -1106,7 +1109,7 @@ dialog input{width:100%;margin-top:8px}
     const stored = () => { try { return localStorage.getItem("cloudUrl") || ""; } catch { return ""; } };
 
     function login() {
-      const url = prompt("Web app link (ends in /exec)", stored());
+      const url = CLOUD_URL || prompt("Web app link (ends in /exec)", stored());
       if (!url) return false;
       const user = prompt("Username");
       const pass = user && prompt("Password");
