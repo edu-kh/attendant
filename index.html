@@ -45,6 +45,13 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 dialog input{width:100%;margin-top:8px}
 dialog::backdrop{background:rgb(0 0 0/.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .link-box{width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;margin-top:8px}
+/* Show / hide password */
+.pw{position:relative;display:flex;min-width:0}
+.pw:has(input[hidden]){display:none}
+.pw input{width:100%;padding-right:42px}
+dialog .pw{margin-top:8px}
+dialog .pw input{margin-top:0}
+.pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:34px;height:32px;padding:0;border:0;background:transparent;color:var(--mut)}
 /* Student list */
 .scroll{overflow:visible}
 #search,#classSearch{margin-bottom:12px;border-radius:999px;padding:10px 18px;background:var(--bg)}
@@ -96,13 +103,13 @@ select.pick option[hidden]{display:none}
 #date::-webkit-calendar-picker-indicator{filter:brightness(0) invert(1);cursor:pointer}
 }
 /* Button icons */
-#homeBtn::before,#copyActiveLinkBtn::before,#changePwBtn::before,#lockClassBtn::before,#syncBtn::before,#classForm button::before,#addForm button::before,#importBtn::before,#template::before,#export::before,#exportPdf::before,.class-card button.main::before,.class-card button:nth-child(2)::before,.class-card button.del::before,#dlg button[value=no]::before,#dlg button[value=yes]::before,#pwCancel::before,#pwSubmit::before,#linkCopy::before,#linkDlg form button::before,#editCancel::before,#editForm button[type=submit]::before{content:"";display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#homeBtn::before,#copyActiveLinkBtn::before,#changePwBtn::before,#lockClassBtn::before,#syncBtn::before,#classForm button.main::before,#addForm button::before,#importBtn::before,#template::before,#export::before,#exportPdf::before,.class-card button.main::before,.class-card button:nth-child(2)::before,.class-card button.del::before,#dlg button[value=no]::before,#dlg button[value=yes]::before,#pwCancel::before,#pwSubmit::before,#linkCopy::before,#linkDlg form button::before,#editCancel::before,#editForm button[type=submit]::before{content:"";display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 #homeBtn::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%2011l9-8%209%208M5%2010v10h14V10%27/%3E%3C/svg%3E")}
 #copyActiveLinkBtn::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M10%2014a4%204%200%200%200%206%200l3-3a4%204%200%200%200-6-6l-1%201M14%2010a4%204%200%200%200-6%200l-3%203a4%204%200%200%200%206%206l1-1%27/%3E%3C/svg%3E")}
 #changePwBtn::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M14%2010a5%205%200%201%200-4%204l1-1h2v-2h2zM15%209l6%206v4h-4%27/%3E%3C/svg%3E")}
 #lockClassBtn::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%2011h12v10H6zM8%2011V7a4%204%200%200%201%208%200v4%27/%3E%3C/svg%3E")}
 #syncBtn::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M20%2011a8%208%200%200%200-14-5L4%208M4%203v5h5M4%2013a8%208%200%200%200%2014%205l2-2M20%2021v-5h-5%27/%3E%3C/svg%3E")}
-#classForm button::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%205v14M5%2012h14%27/%3E%3C/svg%3E")}
+#classForm button.main::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%205v14M5%2012h14%27/%3E%3C/svg%3E")}
 #addForm button::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%205v14M5%2012h14%27/%3E%3C/svg%3E")}
 #importBtn::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2016V4M7%209l5-5%205%205M4%2020h16%27/%3E%3C/svg%3E")}
 #template::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%204v12M7%2011l5%205%205-5M4%2020h16%27/%3E%3C/svg%3E")}
@@ -119,6 +126,35 @@ select.pick option[hidden]{display:none}
 #linkDlg form button::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%206l12%2012M18%206L6%2018%27/%3E%3C/svg%3E")}
 #editCancel::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%206l12%2012M18%206L6%2018%27/%3E%3C/svg%3E")}
 #editForm button[type=submit]::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%2012l5%205%209-10%27/%3E%3C/svg%3E")}
+/* Button hover */
+button{transition:background-color .18s,border-color .18s,color .18s,box-shadow .18s,filter .18s,translate .18s,scale .1s}
+button:active{scale:.96}
+@media (hover:hover){
+button:hover{translate:0 -1px;box-shadow:0 4px 12px rgb(0 0 0/.14)}
+button:not(.main,.del,.marks button,.pw button):hover{border-color:var(--acc);background-color:color-mix(in srgb,var(--acc) 10%,var(--card))}
+button.main:hover{filter:brightness(1.1);box-shadow:0 6px 16px color-mix(in srgb,var(--acc) 40%,transparent)}
+button.del:hover{border-color:var(--a);background-color:color-mix(in srgb,var(--a) 10%,var(--card))}
+.marks button:hover,.pw button:hover{translate:none;box-shadow:none}
+.list .marks button[aria-pressed=false]:hover{background:color-mix(in srgb,var(--acc) 14%,var(--card));color:var(--ink)}
+.list .marks button[aria-pressed=true]:hover{filter:brightness(1.12)}
+.pw button:hover{color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+}
+@media (prefers-reduced-motion:reduce){button{transition:none}button:hover,button:active{translate:none;scale:none}}
+/* Export button colors */
+#export{background:#d5f2df;border-color:#a6dfba;color:#10603a}
+#exportPdf{background:#fde0de;border-color:#f5b5b0;color:#a1271e}
+@media (hover:hover){
+#export:hover{background:#c2ecd0;border-color:#16794a}
+#exportPdf:hover{background:#fbd0cd;border-color:#c0362c}
+}
+/* Show / hide add student */
+#addForm{margin-top:10px}
+#toggleAdd{display:inline-flex;align-items:center;gap:12px;padding:8px 16px;border-radius:999px}
+#toggleAdd::after{content:"";width:8px;height:8px;margin-top:3px;border:solid currentColor;border-width:2px 0 0 2px;rotate:45deg}
+#toggleAdd[aria-expanded=false]::after{rotate:225deg;margin-top:-3px}
+/* Sticky attendance header, just below the top bar */
+#attHead{position:sticky;top:var(--topbar,0px);z-index:5;display:flow-root;margin:-16px -16px 8px;padding:12px 16px 0;background:var(--card);border-bottom:1px solid var(--line);border-radius:12px 12px 0 0}
+#attHead p{margin:6px 0 8px}
 </style>
 </head>
 <body>
@@ -163,7 +199,9 @@ select.pick option[hidden]{display:none}
   <!-- CLASS VIEW -->
   <section id="classView" hidden>
     <section class="card">
-      <h2>Add student</h2>
+      <div class="row">
+        <h2 style="margin:0"><button type="button" id="toggleAdd" aria-controls="addForm" aria-expanded="true">Add student</button></h2>
+      </div>
       <form class="row" id="addForm">
         <input id="sid" placeholder="ល.រ" aria-label="Student ID" maxlength="30" style="width:50px">
         <input id="sname" class="grow" placeholder="ឈ្មោះសិស្ស" aria-label="Student name" maxlength="100">
@@ -174,7 +212,7 @@ select.pick option[hidden]{display:none}
          <button id="template">ទាញយកគំរូបញ្ជីសិស្ស  excel</button>
          <button id="importBtn">ដាក់បញ្ជីសិស្សចូលតាម excel</button>
         <button id="export">ទាញលទ្ធផលជា Excel</button>
-        <button id="exportPdf" class="main">មើល .pdf</button>
+        <button id="exportPdf">មើល .pdf</button>
         <input id="exportSchool" value="វិទ្យាល័យ ហ៊ុន សែន មិត្តភាព" aria-label="School name" style="width:180px">
         <input id="exportYear" value="២០២៦-២០២៧" aria-label="Academic year" style="width:130px">
         <input type="file" id="file" accept=".xlsx,.xls" hidden>
@@ -185,6 +223,7 @@ select.pick option[hidden]{display:none}
     <div class="stats" id="stats"></div>
 
     <section class="card">
+      <div id="attHead">
       <div class="row">
         <h2 class="grow" style="margin:0">Attendance</h2>
         <input type="date" id="date" aria-label="Class date">
@@ -192,6 +231,7 @@ select.pick option[hidden]{display:none}
       </div>
       <p class="mut">P = ច្បាប, A = អត់ច្បាប់ </p>
       <input id="search" placeholder="Search name or ID" aria-label="Search student" style="width:100%">
+      </div>
       <div class="scroll"><table class="list">
         <thead><tr><th>ID</th><th>Name</th><th>Sex</th><th>Mark</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
@@ -311,6 +351,7 @@ select.pick option[hidden]{display:none}
   }
 
   const save = () => idbSet("state", state);
+  let syncNow = () => {};
   const curClass = () => state.classes.find(c => c.id === activeId) || null;
 
   function controlLinkFor(classId) {
@@ -342,10 +383,15 @@ select.pick option[hidden]{display:none}
     history.replaceState(null, "", u.toString());
   }
 
-  async function copyControlLink(classId) {
+  async function copyControlLink(classId, btn) {
     const link = controlLinkFor(classId);
     try {
       await navigator.clipboard.writeText(link);
+      if (btn) {
+        btn.textContent = "Copied";
+        clearTimeout(btn.resetTimer);
+        btn.resetTimer = setTimeout(() => { btn.textContent = "Copy link"; }, 2000);
+      }
       $("homeMsg").textContent = "Control link copied to clipboard.";
       $("msg").textContent = "Control link copied to clipboard.";
     } catch {
@@ -362,6 +408,7 @@ select.pick option[hidden]{display:none}
       $("pwSubmit").textContent = submitLabel;
       $("pwInput").value = "";
       $("pwInput2").value = "";
+      hidePasswords();
       $("pwInput2").hidden = !requireConfirm;
       $("pwInput2").required = requireConfirm;
       $("pwErr").textContent = initialErr;
@@ -463,7 +510,7 @@ select.pick option[hidden]{display:none}
     $("emptyHome").hidden = state.classes.length > 0;
     $("classSearch").hidden = !state.classes.length;
     const q = $("classSearch").value.trim().toLowerCase();
-    const shown = state.classes.filter(c => (c.name || "").toLowerCase().includes(q));
+    const shown = [...state.classes].reverse().filter(c => (c.name || "").toLowerCase().includes(q));
     $("noMatch").hidden = !state.classes.length || shown.length > 0;
 
     for (const c of shown) {
@@ -494,7 +541,7 @@ select.pick option[hidden]{display:none}
 
       const linkBtn = document.createElement("button");
       linkBtn.textContent = "Copy link";
-      linkBtn.onclick = () => copyControlLink(c.id);
+      linkBtn.onclick = () => copyControlLink(c.id, linkBtn);
 
       const delBtn = document.createElement("button");
       delBtn.className = "del";
@@ -509,8 +556,10 @@ select.pick option[hidden]{display:none}
         if (!okPw) return;
         if (!await confirmDel(`Delete class "${c.name}" and all its attendance data?`)) return;
         state.classes = state.classes.filter(x => x.id !== c.id);
+        (state.deleted ||= []).push(c.id); // waits here until the cloud deletes it
         unlockedSession.delete(c.id);
         await save();
+        syncNow();
         renderHome();
         $("homeMsg").textContent = `Deleted "${c.name}".`;
       };
@@ -605,9 +654,51 @@ select.pick option[hidden]{display:none}
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 
+  // Show / hide password buttons
+  const EYE = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>';
+  const setPwVisible = (input, show) => {
+    const b = input.nextElementSibling;
+    input.type = show ? "text" : "password";
+    b.innerHTML = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EYE}${show ? '<path d="M3 3l18 18"/>' : ""}</svg>`;
+    b.title = show ? "Hide password" : "View password";
+    b.setAttribute("aria-label", b.title);
+  };
+  const pwInputs = [...document.querySelectorAll('input[type="password"]')];
+  for (const input of pwInputs) {
+    const wrap = document.createElement("span");
+    wrap.className = "pw";
+    const b = document.createElement("button");
+    b.type = "button";
+    input.before(wrap);
+    wrap.append(input, b);
+    input.autocapitalize = "off";
+    input.spellcheck = false;
+    b.onclick = () => setPwVisible(input, input.type === "password");
+    setPwVisible(input, false);
+  }
+  const hidePasswords = () => pwInputs.forEach(i => setPwVisible(i, false));
+
+  // Show / hide the add student form (remembered on this device)
+  const showAddForm = show => {
+    $("addForm").hidden = !show;
+    $("toggleAdd").setAttribute("aria-expanded", show);
+  };
+  $("toggleAdd").onclick = () => {
+    const show = $("addForm").hidden;
+    showAddForm(show);
+    try { localStorage.setItem("hideAddForm", show ? "" : "1"); } catch {}
+  };
+  try { showAddForm(!localStorage.getItem("hideAddForm")); } catch {}
+
+  // Keep the sticky attendance header right under the top bar, whatever its height
+  const topBar = document.querySelector("#app>.row.card");
+  new ResizeObserver(() => {
+    if ($("menu").hidden) $("app").style.setProperty("--topbar", topBar.offsetHeight + "px");
+  }).observe(topBar);
+
   // Events
   $("homeBtn").onclick = () => renderHome();
-  $("copyActiveLinkBtn").onclick = () => { if (activeId) copyControlLink(activeId); };
+  $("copyActiveLinkBtn").onclick = () => { if (activeId) copyControlLink(activeId, $("copyActiveLinkBtn")); };
   $("lockClassBtn").onclick = () => {
     if (!activeId) return;
     unlockedSession.delete(activeId);
@@ -652,6 +743,7 @@ select.pick option[hidden]{display:none}
     $("className").value = "";
     $("classPw").value = "";
     $("classPw2").value = "";
+    hidePasswords();
     renderHome();
     $("homeMsg").textContent = `Created "${name}" with its own password.`;
   };
@@ -1041,6 +1133,8 @@ select.pick option[hidden]{display:none}
     font-weight: 600;
     cursor: pointer;
   }
+  .btn-action { transition: filter .18s, box-shadow .18s, translate .18s; }
+  @media (hover: hover) { .btn-action:hover { filter: brightness(1.1); translate: 0 -1px; box-shadow: 0 4px 12px rgb(0 0 0 / .2); } }
   .btn-print { background: #1d5fd1; color: #fff; }
   .btn-pdf { background: #c0362c; color: #fff; }
   .print-hint { font-size: 11px; color: #5d6b7c; }
@@ -1227,7 +1321,7 @@ select.pick option[hidden]{display:none}
 
   // ---- Cloud sync (Google Apps Script) ----
   // Paste your web app link (ends in /exec) between the quotes:
-  const CLOUD_URL = "https://script.google.com/macros/s/AKfycbwBSBzaS0VkSCHq2pslOn-L4oeZIF50FXsqy3W3t194LudwzU3h-5L-2VFWxXyf2FEeyw/exec";
+  const CLOUD_URL = "https://script.google.com/macros/s/AKfycbyPgO5IMmx5tNrDDGQUSZODkPowRA_lmcHYMluZdpMXwM92c8eWlh0G23LAOaJ_gkfKVA/exec";
   const CLOUD_KEY = "kAUGXI3FB484m3TOIc4mHAbxRsGRiCCt";
 
   (() => {
@@ -1265,10 +1359,20 @@ select.pick option[hidden]{display:none}
       if (!manual && typing) return;
       busy = true;
       try {
-        const { classes } = await call({ action: "load" });
-        let n = 0;
+        const ids = [...(state.deleted || [])];
+        if (ids.length) {
+          await call({ action: "delete", ids });
+          state.deleted = state.deleted.filter(id => !ids.includes(id));
+          await save();
+        }
+        const { classes, deleted = [] } = await call({ action: "load" });
+        // Remove classes that were deleted on another device
+        const before = state.classes.length;
+        state.classes = state.classes.filter(c => !deleted.includes(c.id));
+        let n = before - state.classes.length;
         const clash = [];
         for (const { rev, data } of classes) {
+          if ((state.deleted || []).includes(data.id)) continue; // deleted while loading
           const i = state.classes.findIndex(c => c.id === data.id);
           const old = state.classes[i];
           if (old && old.rev === rev) continue;
@@ -1296,6 +1400,7 @@ select.pick option[hidden]{display:none}
     }
 
     syncBtn.onclick = () => sync(true);
+    syncNow = () => sync(false);
     setTimeout(() => sync(false), 2000);
     setInterval(() => sync(false), 20000);
     window.addEventListener("online", () => sync(false));
@@ -1306,14 +1411,19 @@ select.pick option[hidden]{display:none}
     const items = [$("homeBtn"), $("copyActiveLinkBtn"), $("changePwBtn"), $("lockClassBtn"), $("addForm").nextElementSibling];
     const spots = items.map(el => { const c = document.createComment(""); el.before(c); return c; });
     const mq = window.matchMedia("(max-width:600px)");
-    const show = open => { $("menu").hidden = !open; $("moreBtn").setAttribute("aria-expanded", open); };
+    const show = open => {
+      $("menu").hidden = !open;
+      $("moreBtn").setAttribute("aria-expanded", open);
+      $("moreBtn").setAttribute("aria-label", open ? "Close menu" : "More options");
+      $("moreBtn").querySelector("path").setAttribute("d", open ? "M6 6l12 12M18 6L6 18" : "M4 6h16M4 12h16M4 18h16");
+    };
     const place = () => {
       items.forEach((el, i) => mq.matches ? $("menu").append(el) : spots[i].after(el));
       show(false);
     };
     mq.addEventListener("change", place);
     $("moreBtn").onclick = () => show($("menu").hidden);
-    $("menu").addEventListener("click", e => { if (e.target.closest("button")) show(false); });
+    $("menu").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.id !== "copyActiveLinkBtn") show(false); });
     place();
   })();
 
