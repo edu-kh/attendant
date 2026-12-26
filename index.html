@@ -155,13 +155,17 @@ button.del:hover{border-color:var(--a);background-color:color-mix(in srgb,var(--
 /* Sticky attendance header, just below the top bar */
 #attHead{position:sticky;top:var(--topbar,0px);z-index:5;display:flow-root;margin:-16px -16px 8px;padding:12px 16px 0;background:var(--card);border-bottom:1px solid var(--line);border-radius:12px 12px 0 0}
 #attHead p{margin:6px 0 8px}
+/* Date picker at the top right of the attendance header */
+#date{flex:none;margin-left:auto;width:9rem;padding:6px 8px}
+#attHead h2.grow{flex:1 0 auto;white-space:nowrap}
+#allP:empty{display:none}
 </style>
 </head>
 <body>
 <main class="wrap" id="app">
   <div class="row card">
     <button type="button" id="moreBtn" aria-label="More options" aria-expanded="false" aria-controls="menu"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="margin:auto;width:20px;height:20px"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-    <h1 class="grow" id="topTitle">Class Attendance — Home</h1>
+    <h1 class="grow" id="topTitle">ប្រព័ន្ធស្រង់អវត្តមាន - Home</h1>
     <span class="mut" id="status" role="status"></span>
     <button id="homeBtn" hidden>Home</button>
     <button id="copyActiveLinkBtn" hidden>Copy link</button>
@@ -173,12 +177,12 @@ button.del:hover{border-color:var(--a);background-color:color-mix(in srgb,var(--
   <!-- HOME VIEW -->
   <section id="homeView">
     <section class="card">
-      <h2>Create new class</h2>
+      <h2>បង្កើតថ្នាក់ថ្មី</h2>
       <form class="row" id="classForm">
-        <input id="className" class="grow" placeholder="Class name (e.g. 10A)" aria-label="Class name" maxlength="80" required>
-        <input id="classPw" type="password" placeholder="Create class password" aria-label="Create class password" autocomplete="new-password" required>
-        <input id="classPw2" type="password" placeholder="Confirm password" aria-label="Confirm class password" autocomplete="new-password" required>
-        <button class="main">Create class</button>
+        <input id="className" class="grow" placeholder="ឈ្មោះថ្នាក់ (ឧ. 10A)" aria-label="Class name" maxlength="80" required>
+        <input id="classPw" type="password" placeholder="បង្កើតលេខសម្ងាត់" aria-label="Create class password" autocomplete="new-password" required>
+        <input id="classPw2" type="password" placeholder="បញ្ជាក់លេខសម្ងាត់" aria-label="Confirm class password" autocomplete="new-password" required>
+        <button class="main">បង្កើតថ្នាក់</button>
       </form>
       <p class="err" id="homeErr" role="alert"></p>
       <p class="mut" id="homeMsg" role="status"></p>
@@ -186,10 +190,10 @@ button.del:hover{border-color:var(--a);background-color:color-mix(in srgb,var(--
 
     <section class="card">
       <div class="row">
-        <h2 class="grow" style="margin:0">Your classes</h2>
+        <h2 class="grow" style="margin:0">ថ្នាក់របស់អ្នក</h2>
         <span class="mut" id="classCount"></span>
       </div>
-      <input id="classSearch" type="search" placeholder="Search class" aria-label="Search class" style="width:100%;margin:12px 0 0">
+      <input id="classSearch" type="search" placeholder="ស្វែងរកថ្នាក់" aria-label="Search class" style="width:100%;margin:12px 0 0">
       <div class="grid" id="classGrid" style="margin-top:12px"></div>
       <p class="mut" id="noMatch" hidden>No class matches your search.</p>
       <p class="mut" id="emptyHome" hidden>No classes yet. Create one above to set its password and get a control link.</p>
@@ -200,19 +204,19 @@ button.del:hover{border-color:var(--a);background-color:color-mix(in srgb,var(--
   <section id="classView" hidden>
     <section class="card">
       <div class="row">
-        <h2 style="margin:0"><button type="button" id="toggleAdd" aria-controls="addForm" aria-expanded="true">Add student</button></h2>
+        <h2 style="margin:0"><button type="button" id="toggleAdd" aria-controls="addForm" aria-expanded="true">បញ្ចូលសិស្ស</button></h2>
       </div>
       <form class="row" id="addForm">
         <input id="sid" placeholder="ល.រ" aria-label="Student ID" maxlength="30" style="width:50px">
         <input id="sname" class="grow" placeholder="ឈ្មោះសិស្ស" aria-label="Student name" maxlength="100">
         <select id="sex" class="pick" aria-label="Gender"><option value="" disabled selected hidden>ភេទ</option><option>ប</option><option>ស</option></select>
-        <button class="main">Add</button>
+        <button class="main">បញ្ចូល</button>
       </form>
       <div class="row" style="margin-top:10px">
          <button id="template">ទាញយកគំរូបញ្ជីសិស្ស  excel</button>
          <button id="importBtn">ដាក់បញ្ជីសិស្សចូលតាម excel</button>
-        <button id="export">ទាញលទ្ធផលជា Excel</button>
-        <button id="exportPdf">មើល .pdf</button>
+        <button id="export">ទាញយកអវត្តមានជា Excel</button>
+        <button id="exportPdf">មើលឬទាញយកជា PDF</button>
         <input id="exportSchool" value="វិទ្យាល័យ ហ៊ុន សែន មិត្តភាព" aria-label="School name" style="width:180px">
         <input id="exportYear" value="២០២៦-២០២៧" aria-label="Academic year" style="width:130px">
         <input type="file" id="file" accept=".xlsx,.xls" hidden>
@@ -225,12 +229,13 @@ button.del:hover{border-color:var(--a);background-color:color-mix(in srgb,var(--
     <section class="card">
       <div id="attHead">
       <div class="row">
-        <h2 class="grow" style="margin:0">Attendance</h2>
-        <input type="date" id="date" aria-label="Class date">
+        <h2 class="grow" style="margin:0">ស្រង់អវត្តមាន</h2>
+        
        <span id="allP"></span>
+        <input type="date" id="date" aria-label="Class date">
       </div>
-      <p class="mut">P = ច្បាប, A = អត់ច្បាប់ </p>
-      <input id="search" placeholder="Search name or ID" aria-label="Search student" style="width:100%">
+      <p class="mut">P = ច្បាប់, A = អត់ច្បាប់ </p>
+      <input id="search" placeholder="វាយឈ្មោះ ឬ ល.រ" aria-label="Search student" style="width:100%">
       </div>
       <div class="scroll"><table class="list">
         <thead><tr><th>ID</th><th>Name</th><th>Sex</th><th>Mark</th><th></th></tr></thead>
@@ -252,10 +257,10 @@ button.del:hover{border-color:var(--a);background-color:color-mix(in srgb,var(--
 <!-- Class password dialog (unlock / create / change / delete) -->
 <dialog id="pwDlg">
   <form id="pwForm">
-    <h2 id="pwTitle">Class password</h2>
+    <h2 id="pwTitle">លេខសម្ងាត់</h2>
     <p class="mut" id="pwDesc"></p>
-    <input type="password" id="pwInput" placeholder="Enter password" autocomplete="current-password" required>
-    <input type="password" id="pwInput2" placeholder="Confirm password" autocomplete="new-password" hidden>
+    <input type="password" id="pwInput" placeholder="បញ្ចូលលេខសម្ងាត់" autocomplete="current-password" required>
+    <input type="password" id="pwInput2" placeholder="បញ្ជាក់លេខសម្ងាត់" autocomplete="new-password" hidden>
     <p class="err" id="pwErr" role="alert"></p>
     <div class="row" style="margin-top:10px;justify-content:flex-end">
       <button type="button" id="pwCancel">Cancel</button>
@@ -278,7 +283,7 @@ button.del:hover{border-color:var(--a);background-color:color-mix(in srgb,var(--
 <!-- Edit student dialog -->
 <dialog id="editDlg">
   <form id="editForm">
-    <h2>Edit student</h2>
+    <h2>កែប្រែព័ត៌មានសិស្ស</h2>
     <label class="mut" for="editSid">ល.រ</label>
     <input id="editSid" maxlength="30">
     <label class="mut" for="editSname" style="display:block;margin-top:8px">ឈ្មោះសិស្ស</label>
@@ -494,7 +499,7 @@ button.del:hover{border-color:var(--a);background-color:color-mix(in srgb,var(--
     activeId = null;
     syncUrlToClass(null);
 
-    $("topTitle").textContent = "Class Attendance — Home";
+    $("topTitle").textContent = "ប្រព័ន្ធស្រង់អវត្តមាន — Home";
     $("status").textContent = "";
     $("homeBtn").hidden = true;
     $("copyActiveLinkBtn").hidden = true;
@@ -536,7 +541,7 @@ button.del:hover{border-color:var(--a);background-color:color-mix(in srgb,var(--
 
       const openBtn = document.createElement("button");
       openBtn.className = "main";
-      openBtn.textContent = "Open class";
+      openBtn.textContent = "ចូលថ្នាក់";
       openBtn.onclick = () => openClass(c.id);
 
       const linkBtn = document.createElement("button");
