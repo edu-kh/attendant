@@ -13,7 +13,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Noto Sans","Noto Sans Khmer",system-ui,sans-serif}
 [hidden]{display:none!important}
 .wrap{max-width:1000px;margin:auto;padding:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:6px}
 h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 10px}h3{font-size:16px;margin:0 0 4px}
 input,select,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--card);min-width:0}
 button{cursor:pointer;font-weight:600}
@@ -159,6 +159,25 @@ button.del:hover{border-color:var(--a);background-color:color-mix(in srgb,var(--
 #date{flex:none;margin-left:auto;width:9rem;padding:6px 8px}
 #attHead h2.grow{flex:1 0 auto;white-space:nowrap}
 #allP:empty{display:none}
+/* Hide the "marked on" status */
+#status{display:none}
+/* Sticky stats under the top bar; the attendance header sits below them */
+#stats{position:sticky;top:var(--topbar,0px);z-index:6;background:var(--bg);margin:-8px 0 -6px;padding:8px 0}
+#attHead{top:calc(var(--topbar,0px) + var(--statsbar,0px))}
+/* Mobile: the add student button sits in the top bar */
+#app:has(#classView[hidden]) #toggleAdd{display:none}
+@media (max-width:600px){
+#app>.row.card>#toggleAdd{padding:6px 12px;gap:8px}
+#app>.row.card:has(>#toggleAdd)>h1{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+#classView>.card:first-child>.row:first-child{display:none}
+#classView #addForm{margin-top:0}
+#classView>.card:first-child:has(#addForm[hidden]):has(#msg:empty){display:none}
+}
+/* More menu open: blur the page, hide the add student button, no scrolling */
+#app:has(#menu:not([hidden]))::before{content:"";position:fixed;inset:0;z-index:9;background:rgb(0 0 0/.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#app:has(#menu:not([hidden])) #toggleAdd{display:none}
+html:has(#menu:not([hidden])){overflow:hidden}
+#menu{max-height:calc(100vh - 100px);max-height:calc(100dvh - 100px)}
 </style>
 </head>
 <body>
@@ -689,8 +708,11 @@ button.del:hover{border-color:var(--a);background-color:color-mix(in srgb,var(--
     $("toggleAdd").setAttribute("aria-expanded", show);
   };
   $("toggleAdd").onclick = () => {
+    // Mobile: if the open form is scrolled out of view, go to it instead of closing it
+    if (!$("addForm").hidden && matchMedia("(max-width:600px)").matches && $("addForm").getBoundingClientRect().bottom <= topBar.offsetHeight) return window.scrollTo(0, 0);
     const show = $("addForm").hidden;
     showAddForm(show);
+    if (show && matchMedia("(max-width:600px)").matches) window.scrollTo(0, 0);
     try { localStorage.setItem("hideAddForm", show ? "" : "1"); } catch {}
   };
   try { showAddForm(!localStorage.getItem("hideAddForm")); } catch {}
@@ -700,6 +722,10 @@ button.del:hover{border-color:var(--a);background-color:color-mix(in srgb,var(--
   new ResizeObserver(() => {
     if ($("menu").hidden) $("app").style.setProperty("--topbar", topBar.offsetHeight + "px");
   }).observe(topBar);
+
+  new ResizeObserver(() => {
+    $("app").style.setProperty("--statsbar", $("stats").offsetHeight + "px");
+  }).observe($("stats"));
 
   // Events
   $("homeBtn").onclick = () => renderHome();
@@ -1331,7 +1357,7 @@ button.del:hover{border-color:var(--a);background-color:color-mix(in srgb,var(--
 
   (() => {
     const bar = document.createElement("div");
-    bar.innerHTML = '<button type="button" id="syncBtn">Sync now</button><span class="mut" role="status"></span>';
+    bar.innerHTML = '<button type="button" id="syncBtn" hidden>Sync now</button><span class="mut" role="status" hidden></span>';
     const [syncBtn, note] = bar.children;
     $("menu").before(syncBtn, note);
     const content = c => { const { rev, synced, ...data } = c; return JSON.stringify(data); };
@@ -1416,6 +1442,7 @@ button.del:hover{border-color:var(--a);background-color:color-mix(in srgb,var(--
     const items = [$("homeBtn"), $("copyActiveLinkBtn"), $("changePwBtn"), $("lockClassBtn"), $("addForm").nextElementSibling];
     const spots = items.map(el => { const c = document.createComment(""); el.before(c); return c; });
     const mq = window.matchMedia("(max-width:600px)");
+    const addSpot = $("toggleAdd").parentNode;
     const show = open => {
       $("menu").hidden = !open;
       $("moreBtn").setAttribute("aria-expanded", open);
@@ -1424,9 +1451,11 @@ button.del:hover{border-color:var(--a);background-color:color-mix(in srgb,var(--
     };
     const place = () => {
       items.forEach((el, i) => mq.matches ? $("menu").append(el) : spots[i].after(el));
+      if (mq.matches) $("menu").before($("toggleAdd")); else addSpot.append($("toggleAdd"));
       show(false);
     };
     mq.addEventListener("change", place);
+    $("app").addEventListener("click", e => { if (e.target === $("app") && !$("menu").hidden) show(false); }); // tap the blur to close
     $("moreBtn").onclick = () => show($("menu").hidden);
     $("menu").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.id !== "copyActiveLinkBtn") show(false); });
     place();
