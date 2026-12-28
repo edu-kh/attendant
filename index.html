@@ -184,7 +184,7 @@ html:has(#menu:not([hidden])){overflow:hidden}
 <main class="wrap" id="app">
   <div class="row card">
     <button type="button" id="moreBtn" aria-label="More options" aria-expanded="false" aria-controls="menu"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="margin:auto;width:20px;height:20px"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-    <h1 class="grow" id="topTitle">ប្រព័ន្ធស្រង់អវត្តមាន - Home</h1>
+    <h1 class="grow" id="topTitle">ប្រព័ន្ធស្រង់អវត្តមាន - ថ្នាក់រៀន</h1>
     <span class="mut" id="status" role="status"></span>
     <button id="homeBtn" hidden>Home</button>
     <button id="copyActiveLinkBtn" hidden>Copy link</button>
@@ -239,7 +239,7 @@ html:has(#menu:not([hidden])){overflow:hidden}
         <input id="exportSchool" placeholder="ឈ្មោះសាលា" value="វិទ្យាល័យ ហ៊ុន សែន មិត្តភាព" aria-label="School name" style="width:180px">
         <input id="exportYear" placeholder="ឆ្នាំសិក្សា" value="២០២៦-២០២៧" aria-label="Academic year" style="width:130px">
         <input id="exportPlace" placeholder="ឈ្មោះក្រុង ឬខេត្ត" value="ក្រុងព្រះសីហនុ" aria-label="Place name" style="width:150px">
-        <input id="exportSigner" placeholder="ឈ្មោះគ្រូ" value="ពីន គុយស" aria-label="Signer name" style="width:130px">
+        <input id="exportSigner" placeholder="ឈ្មោះគ្រូ" value="ពីន គុយ" aria-label="Signer name" style="width:130px">
         <input type="file" id="file" accept=".xlsx,.xls" hidden>
       </div>
       <p class="mut" id="msg" role="status"></p>
@@ -255,7 +255,7 @@ html:has(#menu:not([hidden])){overflow:hidden}
        <span id="allP"></span>
         <input type="date" id="date" aria-label="Class date">
       </div>
-      <p class="mut">P = ច្បាប់, A = អត់ច្បាប់ </p>
+      <p class="mut">P = មានច្បាប់, A = អត់ច្បាប់ </p>
       <input id="search" placeholder="វាយឈ្មោះ ឬ ល.រ" aria-label="Search student" style="width:100%">
       </div>
       <div class="scroll"><table class="list">
@@ -520,7 +520,7 @@ html:has(#menu:not([hidden])){overflow:hidden}
     activeId = null;
     syncUrlToClass(null);
 
-    $("topTitle").textContent = "ប្រព័ន្ធស្រង់អវត្តមាន — Home";
+    $("topTitle").textContent = "ប្រព័ន្ធស្រង់អវត្តមាន — ថ្នាក់រៀន";
     $("status").textContent = "";
     $("homeBtn").hidden = true;
     $("copyActiveLinkBtn").hidden = true;
