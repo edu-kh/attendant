@@ -199,8 +199,8 @@ html:has(#menu:not([hidden])){overflow:hidden}
       <h2>បង្កើតថ្នាក់ថ្មី</h2>
       <form class="row" id="classForm">
         <input id="className" class="grow" placeholder="ឈ្មោះថ្នាក់ (ឧ. 10A)" aria-label="Class name" maxlength="80" required>
-        <input id="classPw" type="password" placeholder="បង្កើតលេខសម្ងាត់" aria-label="Create class password" autocomplete="new-password" required>
-        <input id="classPw2" type="password" placeholder="បញ្ជាក់លេខសម្ងាត់" aria-label="Confirm class password" autocomplete="new-password" required>
+        <input id="classPw" type="password" placeholder="បង្កើតលេខសម្ងាត់ (4ខ្ទង់)" aria-label="Create class password" autocomplete="new-password" required>
+        <input id="classPw2" type="password" placeholder="បញ្ជាក់លេខសម្ងាត់ (4ខ្ទង់)" aria-label="Confirm class password" autocomplete="new-password" required>
         <button class="main">បង្កើតថ្នាក់</button>
       </form>
       <p class="err" id="homeErr" role="alert"></p>
@@ -236,8 +236,10 @@ html:has(#menu:not([hidden])){overflow:hidden}
          <button id="importBtn">ដាក់បញ្ជីសិស្សចូលតាម excel</button>
         <button id="export">ទាញយកអវត្តមានជា Excel</button>
         <button id="exportPdf">មើលឬទាញយកជា PDF</button>
-        <input id="exportSchool" value="វិទ្យាល័យ ហ៊ុន សែន មិត្តភាព" aria-label="School name" style="width:180px">
-        <input id="exportYear" value="២០២៦-២០២៧" aria-label="Academic year" style="width:130px">
+        <input id="exportSchool" placeholder="ឈ្មោះសាលា" value="វិទ្យាល័យ ហ៊ុន សែន មិត្តភាព" aria-label="School name" style="width:180px">
+        <input id="exportYear" placeholder="ឆ្នាំសិក្សា" value="២០២៦-២០២៧" aria-label="Academic year" style="width:130px">
+        <input id="exportPlace" placeholder="ឈ្មោះក្រុង ឬខេត្ត" value="ក្រុងព្រះសីហនុ" aria-label="Place name" style="width:150px">
+        <input id="exportSigner" placeholder="ឈ្មោះគ្រូ" value="ពីន គុយស" aria-label="Signer name" style="width:130px">
         <input type="file" id="file" accept=".xlsx,.xls" hidden>
       </div>
       <p class="mut" id="msg" role="status"></p>
@@ -884,6 +886,8 @@ html:has(#menu:not([hidden])){overflow:hidden}
     const selDate = $("date").value || today();
     const school = $("exportSchool").value.trim() || "វិទ្យាល័យ ហ៊ុន សែន មិត្តភាព";
     const acadYear = $("exportYear").value.trim() || "២០២៦-២០២៧";
+    const place = $("exportPlace").value.trim() || "ក្រុងព្រះសីហនុ";
+    const signer = $("exportSigner").value.trim() || "ពីន គុយ";
 
     const ym = selDate.slice(0, 7); // only the month of the selected date
     const khMonth = KHMER_MONTHS[Number(ym.slice(5, 7)) - 1];
@@ -893,10 +897,10 @@ html:has(#menu:not([hidden])){overflow:hidden}
     const r1 = row(); r1[21] = "ព្រះរាជាណាចក្រកម្ពុជា";
     const r2 = row(); r2[0] = school; r2[21] = "ជាតិ សាសនា ព្រះមហាក្សត្រ";
     const r3 = row();
-    r3[5] = "បញ្ជីសម្រង់អវត្តមានសិស្សប្រចាំថ្ងៃ    សម្រាប់ថ្នាក់ទី   ";
+    r3[2] = "បញ្ជីសម្រង់អវត្តមានសិស្សប្រចាំថ្ងៃ    សម្រាប់ថ្នាក់ទី   ";
     r3[15] = c.name || "";
-    r3[21] = `ខែ ${khMonth}`;
-    r3[24] = `ឆ្នាំសិក្សា ${acadYear}`;
+    r3[16] = `ខែ ${khMonth}`;
+    r3[22] = `ឆ្នាំសិក្សា ${acadYear}`;
 
     const r4 = row();
     r4[0] = "ល.រ";
@@ -964,11 +968,11 @@ html:has(#menu:not([hidden])){overflow:hidden}
     rs[21] = "ថ្ងៃ                ខែ           ឆ្នាំ             ស័ក ព.ស ២៥៧  ";
     aoa.push(rs);
 
-    const rf1 = row(); rf1[21] = "ក្រុងព្រះសីហ\u200bនុ ថ្ងៃទី      ខែ         ឆ្នាំ២០២  "; aoa.push(rf1);
+    const rf1 = row(); rf1[21] = `${place} ថ្ងៃទី      ខែ         ឆ្នាំ២០២  `; aoa.push(rf1);
     const rf2 = row(); rf2[23] = "ហត្ថលេខាគ្រូទទួលបន្ទុកថ្នាក់"; aoa.push(rf2);
     const rf3 = row(); rf3[0] = "បានឃើញ និងឯកភាព"; aoa.push(rf3);
     const rf4 = row(); rf4[0] = "នាយក"; aoa.push(rf4);
-    const rf5 = row(); rf5[31] = "ពីន គុយ"; aoa.push(rf5);
+    const rf5 = row(); rf5[31] = signer; aoa.push(rf5);
 
     const ws = XLSX.utils.aoa_to_sheet(aoa);
 
@@ -978,10 +982,9 @@ html:has(#menu:not([hidden])){overflow:hidden}
       { s: { r: 0, c: 21 }, e: { r: 0, c: 36 } }, // V1:AK1
       { s: { r: 1, c: 0 }, e: { r: 1, c: 10 } },  // A2:K2
       { s: { r: 1, c: 21 }, e: { r: 1, c: 36 } }, // V2:AK2
-      { s: { r: 2, c: 0 }, e: { r: 2, c: 13 } },  // A3:N3
-      { s: { r: 2, c: 15 }, e: { r: 2, c: 16 } }, // P3:Q3
-      { s: { r: 2, c: 19 }, e: { r: 2, c: 24 } }, // T3:Y3
-      { s: { r: 2, c: 26 }, e: { r: 2, c: 36 } }, // AA3:AK3
+      { s: { r: 2, c: 2 }, e: { r: 2, c: 14 } },  // C3:O3
+      { s: { r: 2, c: 22 }, e: { r: 2, c: 27 } }, // W3:AB3
+      { s: { r: 2, c: 16 }, e: { r: 2, c: 21 } }, // Q3:V3
       { s: { r: 3, c: 0 }, e: { r: 4, c: 0 } },   // A4:A5
       { s: { r: 3, c: 1 }, e: { r: 4, c: 1 } },   // B4:B5
       { s: { r: 3, c: 2 }, e: { r: 4, c: 2 } },   // C4:C5
@@ -1034,6 +1037,8 @@ html:has(#menu:not([hidden])){overflow:hidden}
     const khMonth = KHMER_MONTHS[monthIdx];
     const school = $("exportSchool").value.trim() || "វិទ្យាល័យ ហ៊ុន សែន មិត្តភាព";
     const acadYear = $("exportYear").value.trim() || "២០២៦-២០២៧";
+    const place = $("exportPlace").value.trim() || "ក្រុងព្រះសីហនុ";
+    const signer = $("exportSigner").value.trim() || "ពីន គុយ";
 
     let grandP = 0, grandA = 0, femaleCount = 0;
     const rowsHtml = list.map((s, i) => {
@@ -1094,15 +1099,17 @@ html:has(#menu:not([hidden])){overflow:hidden}
   .kingdom { text-align: center; font-weight: 700; font-size: 11px; line-height: 1.5; }
   .title-row {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-start;
     align-items: center;
     margin: 6px 0 8px;
-    font-size: 8.5px;
+    padding-left: 142px; /* align title with column C */
+    font-size: 9px;
     font-weight: 600;
   }
-  .title-row span { margin-right: 12px; }
+  .title-main { min-width: 341px; white-space: nowrap; } /* next item starts at column W */
+  .title-month { margin-left: 12px; }
   table {
-    width: 100%;
+    width: 100%; font-size: 8px;
     border-collapse: collapse;
     table-layout: fixed;
   }
@@ -1116,16 +1123,16 @@ html:has(#menu:not([hidden])){overflow:hidden}
     background: #f2f2f2;
     text-align: center;
     font-weight: 700;
-    font-size: 7px;
+    font-size: 8px;
   }
   td.c { text-align: center; }
   td.name { padding-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   th.no, td.no { width: 18px; }
   th.sname, td.sname { width: 88px; }
   th.sex, td.sex { width: 18px; }
-  th.day, td.day { width: 12.5px; text-align: center; font-size: 6.5px; padding: 1px 0; }
-  th.sum, td.sum { width: 16px; text-align: center; font-size: 7px; }
-  th.tot, td.tot { width: 22px; text-align: center; font-size: 7px; }
+  th.day, td.day { width: 12.5px; text-align: center; font-size: 8px; padding: 1px 0; }
+  th.sum, td.sum { width: 16px; text-align: center; font-size: 8px; }
+  th.tot, td.tot { width: 22px; text-align: center; font-size: 8px; }
   .mark-a { color: #c00; font-weight: 700; }
   .mark-p { color: #000; }
   .total-row td { font-weight: 700; background: #fafafa; }
@@ -1134,14 +1141,14 @@ html:has(#menu:not([hidden])){overflow:hidden}
     justify-content: space-between;
     align-items: baseline;
     margin-top: 8px;
-    font-size: 8px;
+    font-size: 9px;
   }
   .summary-stats span { margin-right: 16px; }
   .footer {
     display: flex;
     justify-content: space-between;
     margin-top: 10px;
-    font-size: 8px;
+    font-size: 9px;
     text-align: center;
   }
   .sig-left { width: 30%; padding-top: 18px; }
@@ -1216,10 +1223,7 @@ html:has(#menu:not([hidden])){overflow:hidden}
     </div>
   </div>
   <div class="title-row">
-    <div>
-      <span>បញ្ជីសម្រង់អវត្តមានសិស្សប្រចាំថ្ងៃ សម្រាប់ថ្នាក់ទី <strong>${esc(c.name)}</strong></span>
-      <span>ខែ <strong>${esc(khMonth)}</strong></span>
-    </div>
+    <div class="title-main"><span>បញ្ជីសម្រង់អវត្តមានសិស្សប្រចាំថ្ងៃ សម្រាប់ថ្នាក់ទី <strong>${esc(c.name)}</strong></span> <span class="title-month">ខែ <strong>${esc(khMonth)}</strong></span></div>
     <div>ឆ្នាំសិក្សា <strong>${esc(acadYear)}</strong></div>
   </div>
   <table>
@@ -1258,10 +1262,10 @@ html:has(#menu:not([hidden])){overflow:hidden}
       <strong>នាយក</strong>
     </div>
     <div class="sig-right">
-      ក្រុងព្រះសីហនុ ថ្ងៃទី..............ខែ..............ឆ្នាំ២០២....<br>
+      ${esc(place)} ថ្ងៃទី..............ខែ..............ឆ្នាំ២០២....<br>
       <strong>ហត្ថលេខាគ្រូទទួលបន្ទុកថ្នាក់</strong>
       <div class="sig-space"></div>
-      <strong></strong>
+      <strong>${esc(signer)}</strong>
     </div>
   </div>
   </div></div>
