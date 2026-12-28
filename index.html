@@ -7,8 +7,9 @@
 <meta name="claude:search" content="A per-class password-locked attendance dashboard. Teachers manage classes from Home, get a control link per class, add/edit or import students from Excel, mark P/A, and export .xlsx.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Khmer:wght@400;600;700&display=swap">
 <style>
-:root{--bg:#f4f6f8;--card:#fff;--ink:#17202b;--mut:#5d6b7c;--line:#dde3ea;--acc:#1d5fd1;--on:#fff;--p:#16794a;--a:#c0362c}
-@media (prefers-color-scheme:dark){:root{--bg:#10151c;--card:#19212b;--ink:#e8edf3;--mut:#9aa8b8;--line:#2d3947;--acc:#6ea1ff;--on:#0b1220;--p:#4cc38a;--a:#ff7b70}}
+:root{--bg:#e6e2d8;--card:#f3f0e8;--ink:#232a33;--mut:#55606d;--line:#d3cdbf;--acc:#1d5fd1;--on:#fff;--p:#16794a;--a:#c0362c}
+:root{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;--bg:#10151c;--card:#19212b;--ink:#e8edf3;--mut:#9aa8b8;--line:#2d3947;--acc:#6ea1ff;--on:#0b1220;--p:#4cc38a;--a:#ff7b70}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Noto Sans","Noto Sans Khmer",system-ui,sans-serif}
 [hidden]{display:none!important}
@@ -64,8 +65,10 @@ dialog .pw input{margin-top:0}
 .list tr[data-mark=A]{background:color-mix(in srgb,var(--a) 8%,var(--card))}
 .avatar{min-width:40px;max-width:96px;height:40px;padding:0 6px;border-radius:999px;overflow:hidden;white-space:nowrap;font-size:13px;display:grid;place-items:center;font-weight:700;color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--card))}
 .sname{font-weight:600;font-size:15px;overflow-wrap:anywhere}
-.list .marks{gap:2px;padding:3px;border-radius:999px;background:var(--bg)}
-.list .marks button{width:40px;height:34px;border:0;border-radius:999px;background:transparent;color:var(--mut)}
+.list .marks{gap:8px}
+.list .marks button{width:40px;height:40px;padding:0;border:2px solid var(--line);border-radius:50%;background:var(--card);color:var(--mut)}
+.list .marks .P[aria-pressed=true]{border-color:var(--p)}
+.list .marks .A[aria-pressed=true]{border-color:var(--a)}
 .list .marks button[aria-pressed=true]{color:var(--on);font-weight:700;font-size:16px}
 .list .edit-btn{width:34px;height:34px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--mut)}
 .list .edit-btn:hover{background:var(--bg);color:var(--ink)}
@@ -98,10 +101,7 @@ select.pick option:checked{background:var(--acc);color:var(--on)}
 select.pick option[hidden]{display:none}
 }
 /* White calendar icon on the date field (dark theme) */
-@media (prefers-color-scheme:dark){
-#date{color-scheme:dark}
-#date::-webkit-calendar-picker-indicator{filter:brightness(0) invert(1);cursor:pointer}
-}
+:root[data-theme=dark] #date::-webkit-calendar-picker-indicator{filter:brightness(0) invert(1);cursor:pointer}
 /* Button icons */
 #homeBtn::before,#copyActiveLinkBtn::before,#changePwBtn::before,#lockClassBtn::before,#syncBtn::before,#classForm button.main::before,#addForm button::before,#importBtn::before,#template::before,#export::before,#exportPdf::before,.class-card button.main::before,.class-card button:nth-child(2)::before,.class-card button.del::before,#dlg button[value=no]::before,#dlg button[value=yes]::before,#pwCancel::before,#pwSubmit::before,#linkCopy::before,#linkDlg form button::before,#editCancel::before,#editForm button[type=submit]::before{content:"";display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 #homeBtn::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%2011l9-8%209%208M5%2010v10h14V10%27/%3E%3C/svg%3E")}
@@ -131,7 +131,7 @@ button{transition:background-color .18s,border-color .18s,color .18s,box-shadow 
 button:active{scale:.96}
 @media (hover:hover){
 button:hover{translate:0 -1px;box-shadow:0 4px 12px rgb(0 0 0/.14)}
-button:not(.main,.del,.marks button,.pw button):hover{border-color:var(--acc);background-color:color-mix(in srgb,var(--acc) 10%,var(--card))}
+button:not(.main,.del,.theme-btn,.marks button,.pw button):hover{border-color:var(--acc);background-color:color-mix(in srgb,var(--acc) 10%,var(--card))}
 button.main:hover{filter:brightness(1.1);box-shadow:0 6px 16px color-mix(in srgb,var(--acc) 40%,transparent)}
 button.del:hover{border-color:var(--a);background-color:color-mix(in srgb,var(--a) 10%,var(--card))}
 .marks button:hover,.pw button:hover{translate:none;box-shadow:none}
@@ -178,7 +178,25 @@ button.del:hover{border-color:var(--a);background-color:color-mix(in srgb,var(--
 #app:has(#menu:not([hidden])) #toggleAdd{display:none}
 html:has(#menu:not([hidden])){overflow:hidden}
 #menu{max-height:calc(100vh - 100px);max-height:calc(100dvh - 100px)}
+/* Light / dark button, right of each search box */
+.search-row{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.search-row input{flex:1;margin:0!important}
+.theme-btn{position:relative;flex:none;width:122px;height:44px;margin-left:auto;padding:0;border:0;border-radius:999px;color:#fff;background:linear-gradient(100deg,#4a4550,#160a1c 55%,#0b0410);box-shadow:inset 0 2px 5px rgb(0 0 0/.45),0 3px 8px rgb(0 0 0/.22)}
+.theme-btn .knob{position:absolute;top:4px;left:4px;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;color:#0b0410;background:linear-gradient(145deg,#fff,#e9e9f0);box-shadow:0 2px 6px rgb(0 0 0/.4);transition:left .3s}
+.theme-btn .knob svg{width:22px;height:22px}
+.theme-btn .label{display:block;padding:0 8px 0 44px;font:700 12px/1.15 "Noto Sans",system-ui,sans-serif;letter-spacing:.03em;text-align:center;text-transform:uppercase}
+:root[data-theme=dark] .theme-btn{background:linear-gradient(100deg,#e25fb8,#7a2496 45%,#24148a);box-shadow:inset 0 2px 5px rgb(0 0 0/.3),0 3px 12px rgb(150 60 190/.45)}
+:root[data-theme=dark] .theme-btn .knob{left:calc(100% - 40px);color:#24148a}
+:root[data-theme=dark] .theme-btn .label{padding:0 44px 0 8px}
+@media (hover:hover){.theme-btn.theme-btn:hover{border:0;filter:brightness(1.15);background:linear-gradient(100deg,#4a4550,#160a1c 55%,#0b0410)}
+:root[data-theme=dark] .theme-btn.theme-btn:hover{background:linear-gradient(100deg,#e25fb8,#7a2496 45%,#24148a)}}
+@media (prefers-reduced-motion:reduce){.theme-btn .knob{transition:none}}
 </style>
+<script>
+/* Set the theme before the page draws: saved choice first, otherwise the device setting */
+(()=>{let t;try{t=localStorage.getItem("theme")}catch{}
+document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")})();
+</script>
 </head>
 <body>
 <main class="wrap" id="app">
@@ -212,7 +230,10 @@ html:has(#menu:not([hidden])){overflow:hidden}
         <h2 class="grow" style="margin:0">ថ្នាក់របស់អ្នក</h2>
         <span class="mut" id="classCount"></span>
       </div>
-      <input id="classSearch" type="search" placeholder="ស្វែងរកថ្នាក់" aria-label="Search class" style="width:100%;margin:12px 0 0">
+      <div class="search-row" style="margin:12px 0 0">
+        <input id="classSearch" type="search" placeholder="ស្វែងរកថ្នាក់" aria-label="Search class">
+        <button type="button" class="theme-btn"></button>
+      </div>
       <div class="grid" id="classGrid" style="margin-top:12px"></div>
       <p class="mut" id="noMatch" hidden>No class matches your search.</p>
       <p class="mut" id="emptyHome" hidden>No classes yet. Create one above to set its password and get a control link.</p>
@@ -256,7 +277,10 @@ html:has(#menu:not([hidden])){overflow:hidden}
         <input type="date" id="date" aria-label="Class date">
       </div>
       <p class="mut">P = មានច្បាប់, A = អត់ច្បាប់ </p>
-      <input id="search" placeholder="វាយឈ្មោះ ឬ ល.រ" aria-label="Search student" style="width:100%">
+      <div class="search-row">
+        <input id="search" placeholder="វាយឈ្មោះ ឬ ល.រ" aria-label="Search student">
+        <button type="button" class="theme-btn"></button>
+      </div>
       </div>
       <div class="scroll"><table class="list">
         <thead><tr><th>ID</th><th>Name</th><th>Sex</th><th>Mark</th><th></th></tr></thead>
@@ -703,6 +727,32 @@ html:has(#menu:not([hidden])){overflow:hidden}
     setPwVisible(input, false);
   }
   const hidePasswords = () => pwInputs.forEach(i => setPwVisible(i, false));
+
+  // Light / dark mode (remembered on this device)
+  const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+  const MOON = '<path d="M18 15.5A8 8 0 1 1 9 4.5a6.5 6.5 0 0 0 9 11Z"/><path d="M15 3q.4 2.6 3 3-2.6.4-3 3-.4-2.6-3-3 2.6-.4 3-3ZM20.500 8.500q.25 1.750 2 2-1.750.25-2 2-.25-1.750-2-2 1.750-.25 2-2Z"/>';
+  const themeBtns = [...document.querySelectorAll(".theme-btn")];
+  const setTheme = t => {
+    document.documentElement.dataset.theme = t;
+    for (const b of themeBtns) {
+      if (!b.firstChild) b.innerHTML = '<span class="knob"></span><span class="label" aria-hidden="true"></span>';
+      b.firstChild.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t === "dark" ? SUN : MOON}</svg>`;
+      b.lastChild.innerHTML = t === "dark" ? "Light<br>mode" : "Dark<br>mode";
+      b.title = t === "dark" ? "Light mode" : "Dark mode";
+      b.setAttribute("aria-label", b.title);
+    }
+  };
+  setTheme(document.documentElement.dataset.theme);
+  for (const b of themeBtns) b.onclick = () => {
+    const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    setTheme(t);
+    try { localStorage.setItem("theme", t); } catch {}
+  };
+  // Follow the device setting until a choice is saved
+  matchMedia("(prefers-color-scheme:dark)").addEventListener("change", e => {
+    try { if (localStorage.getItem("theme")) return; } catch {}
+    setTheme(e.matches ? "dark" : "light");
+  });
 
   // Show / hide the add student form (remembered on this device)
   const showAddForm = show => {
