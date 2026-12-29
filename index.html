@@ -1599,6 +1599,16 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
 
   $("waitDlg").addEventListener("cancel", e => e.preventDefault()); // Esc / Back keeps it open
 
+  // Download from the cloud while the waiting dialog is shown
+  async function waitForSync(title) {
+    const download = syncNow(); // start first: automatic sync skips while a dialog is open
+    $("waitTitle").textContent = title;
+    $("waitDlg").showModal();
+    // Stop waiting after 30 seconds so a bad connection can't trap the user
+    await Promise.race([download, new Promise(done => setTimeout(done, 30000))]);
+    $("waitDlg").close();
+  }
+
   // Init
   (async () => {
     db = await openDB();
@@ -1613,15 +1623,12 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
       // First visit on this device: the class is only in the cloud, so download it before opening
       if (!state.classes.some(c => c.id === requestedId)) {
         renderHome();
-        const download = syncNow(); // start first: automatic sync skips while a dialog is open
-        $("waitDlg").showModal();
-        // Stop waiting after 30 seconds so a bad connection can't trap the user
-        await Promise.race([download, new Promise(done => setTimeout(done, 30000))]);
-        $("waitDlg").close();
+        await waitForSync("Loading class…");
       }
       await openClass(requestedId);
     } else {
       renderHome();
+      await waitForSync("Loading classes…"); // home page: get the latest list from the cloud
     }
   })();
 })();
