@@ -665,6 +665,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
   function renderClass() {
     const c = curClass();
     if (!c) return renderHome();
+    for (const id of EXPORT_IDS) $(id).value = c.exportInfo?.[id] ?? $(id).defaultValue; // this class's own values
     const d = $("date").value || today();
     const q = $("search").value.trim().toLowerCase();
     const list = c.students || [];
@@ -707,6 +708,14 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
       tbody.append(tr);
     }
   }
+
+  // School, year, place and teacher name are saved separately for each class
+  const EXPORT_IDS = ["exportSchool", "exportYear", "exportPlace", "exportSigner"];
+  for (const id of EXPORT_IDS) $(id).addEventListener("input", () => {
+    const c = curClass(); if (!c) return;
+    (c.exportInfo ||= {})[id] = $(id).value;
+    save();
+  });
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 
