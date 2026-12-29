@@ -197,6 +197,13 @@ dialog[open]{overflow-y:auto;overscroll-behavior:contain}
 @media (pointer:coarse){
 html.kb dialog[open]{position:fixed;top:auto;bottom:calc(var(--kb) + 8px);margin:0 auto;max-height:calc(var(--vvh) - 16px)}
 }
+/* Waiting dialog while a linked class downloads */
+#waitDlg{border:0;border-radius:20px;padding:28px 24px;width:min(280px,calc(100vw - 48px));text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#waitDlg::backdrop{background:rgba(15,23,42,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#waitDlg .spin{width:48px;height:48px;margin:0 auto 16px;border-radius:50%;border:4px solid rgba(37,99,235,.18);border-top-color:#2563eb;animation:waitSpin .8s linear infinite}
+#waitDlg h2{margin:0 0 6px;font-size:1.1rem}
+#waitDlg p{margin:0;opacity:.65;font-size:.9rem}
+@keyframes waitSpin{to{transform:rotate(360deg)}}
 </style>
 <script>
 /* Set the theme before the page draws: saved choice first, otherwise the device setting */
@@ -318,6 +325,13 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
       <button class="main" id="pwSubmit">Continue</button>
     </div>
   </form>
+</dialog>
+
+<!-- Waiting dialog -->
+<dialog id="waitDlg" aria-labelledby="waitTitle">
+  <div class="spin" aria-hidden="true"></div>
+  <h2 id="waitTitle">Loading class…</h2>
+  <p>Please wait a moment</p>
 </dialog>
 
 <!-- Control link dialog (fallback if clipboard blocked) -->
@@ -1583,6 +1597,8 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     }, { passive: false });
   })();
 
+  $("waitDlg").addEventListener("cancel", e => e.preventDefault()); // Esc / Back keeps it open
+
   // Init
   (async () => {
     db = await openDB();
@@ -1594,6 +1610,15 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
 
     const requestedId = readRequestedClassId();
     if (requestedId) {
+      // First visit on this device: the class is only in the cloud, so download it before opening
+      if (!state.classes.some(c => c.id === requestedId)) {
+        renderHome();
+        const download = syncNow(); // start first: automatic sync skips while a dialog is open
+        $("waitDlg").showModal();
+        // Stop waiting after 30 seconds so a bad connection can't trap the user
+        await Promise.race([download, new Promise(done => setTimeout(done, 30000))]);
+        $("waitDlg").close();
+      }
       await openClass(requestedId);
     } else {
       renderHome();
