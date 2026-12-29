@@ -191,6 +191,12 @@ html:has(#menu:not([hidden])){overflow:hidden}
 @media (hover:hover){.theme-btn.theme-btn:hover{border:0;filter:brightness(1.15);background:linear-gradient(100deg,#4a4550,#160a1c 55%,#0b0410)}
 :root[data-theme=dark] .theme-btn.theme-btn:hover{background:linear-gradient(100deg,#e25fb8,#7a2496 45%,#24148a)}}
 @media (prefers-reduced-motion:reduce){.theme-btn .knob{transition:none}}
+/* Dialog open: page can't scroll; on phones the dialog sits on top of the keyboard */
+html:has(dialog[open]){overflow:hidden;overscroll-behavior:none}
+dialog[open]{overflow-y:auto;overscroll-behavior:contain}
+@media (pointer:coarse){
+html.kb dialog[open]{position:fixed;top:auto;bottom:calc(var(--kb) + 8px);margin:0 auto;max-height:calc(var(--vvh) - 16px)}
+}
 </style>
 <script>
 /* Set the theme before the page draws: saved choice first, otherwise the device setting */
@@ -1542,6 +1548,30 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     $("moreBtn").onclick = () => show($("menu").hidden);
     $("menu").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.id !== "copyActiveLinkBtn") show(false); });
     place();
+  })();
+
+  // Keep the open dialog above the phone keyboard, and stop the page scrolling behind it
+  (() => {
+    const vv = window.visualViewport, root = document.documentElement;
+    if (!vv) return;
+    let full = window.innerHeight, width = window.innerWidth;
+    const fit = () => {
+      if (window.innerWidth !== width) { width = window.innerWidth; full = window.innerHeight; } // rotated
+      full = Math.max(full, window.innerHeight);
+      const typing = document.activeElement?.matches("dialog[open] input:not([readonly]), dialog[open] textarea");
+      root.style.setProperty("--kb", Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + "px");
+      root.style.setProperty("--vvh", vv.height + "px");
+      root.classList.toggle("kb", !!typing && full - vv.height > 120);
+    };
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    document.addEventListener("focusin", fit);
+    document.addEventListener("focusout", () => setTimeout(fit));
+    // iPhone still drags the page with overflow hidden, so block the swipe itself
+    document.addEventListener("touchmove", e => {
+      const d = document.querySelector("dialog[open]");
+      if (d && !(d.contains(e.target) && d.scrollHeight > d.clientHeight)) e.preventDefault();
+    }, { passive: false });
   })();
 
   // Init
