@@ -268,7 +268,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
       <div class="row" style="margin-top:10px">
          <button id="template">ទាញយកគំរូបញ្ជីសិស្ស  excel</button>
          <button id="importBtn">ដាក់បញ្ជីសិស្សចូលតាម excel</button>
-        <button id="export">ទាញយកអវត្តមានជា Excel</button>
+        <button id="export">មើលឬទាញយកជា Excel</button>
         <button id="exportPdf">មើលឬទាញយកជា PDF</button>
         <input id="exportSchool" placeholder="ឈ្មោះសាលា" value="វិទ្យាល័យ ហ៊ុន សែន មិត្តភាព" aria-label="School name" style="width:180px">
         <input id="exportYear" placeholder="ឆ្នាំសិក្សា" value="២០២៦-២០២៧" aria-label="Academic year" style="width:130px">
@@ -958,18 +958,18 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     XLSX.writeFile(wb, "students-template.xlsx");
   };
 
-  $("export").onclick = () => {
-    const c = curClass(); if (!c) return;
-    if (typeof XLSX === "undefined") { $("msg").textContent = "SheetJS not loaded; .xlsx export requires network or inline bundle."; return; }
+  function exportExcelForMonth(mm) {
+    const c = curClass(); if (!c) return false;
+    if (typeof XLSX === "undefined") { $("msg").textContent = "SheetJS not loaded; .xlsx export requires network or inline bundle."; return false; }
     const list = c.students || [];
     const selDate = $("date").value || today();
+    const targetMm = mm || selDate.slice(5, 7);
+    const khMonth = KHMER_MONTHS[Math.max(0, Math.min(11, parseInt(targetMm, 10) - 1))];
     const school = $("exportSchool").value.trim() || "វិទ្យាល័យ ហ៊ុន សែន មិត្តភាព";
     const acadYear = $("exportYear").value.trim() || "២០២៦-២០២៧";
     const place = $("exportPlace").value.trim() || "ក្រុងព្រះសីហនុ";
     const signer = $("exportSigner").value.trim() || "ពីន គុយ";
-
-    const ym = selDate.slice(0, 7); // only the month of the selected date
-    const khMonth = KHMER_MONTHS[Number(ym.slice(5, 7)) - 1];
+    const suffix = `-${targetMm}-`;
 
     const row = () => Array(37).fill(null);
 
@@ -1002,10 +1002,18 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
       dr[2] = s.sex || "";
       if (s.sex === "ស") femaleCount++;
 
+      const marks = s.marks || {};
+      const dayMarks = {};
+      Object.keys(marks).sort().forEach(k => {
+        if (k.length >= 10 && k.slice(4, 8) === suffix && marks[k]) {
+          const d = parseInt(k.slice(8, 10), 10);
+          if (d >= 1 && d <= 31) dayMarks[d] = marks[k];
+        }
+      });
+
       let p = 0, a = 0;
       for (let day = 1; day <= 31; day++) {
-        const key = `${ym}-${String(day).padStart(2, "0")}`;
-        const m = s.marks?.[key] || "";
+        const m = dayMarks[day] || "";
         if (m) {
           dr[2 + day] = m;
           if (m === "P") p++;
@@ -1103,11 +1111,16 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
 
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, khMonth);
-    XLSX.writeFile(wb, `${(c.name || "attendance").replace(/[^\w-]+/g, "_")}_${ym}.xlsx`);
-  };
+    XLSX.writeFile(wb, `${(c.name || "attendance").replace(/[^\w-]+/g, "_")}_${targetMm}.xlsx`);
+    return true;
+  }
+  window.exportExcelForMonth = exportExcelForMonth;
 
+  $("export").onclick = () => openSheetPreview("excel");
+  $("exportPdf").onclick = () => openSheetPreview("pdf");
 
-  $("exportPdf").onclick = () => {
+  function openSheetPreview(mode) {
+    const isExcel = mode === "excel";
     const c = curClass(); if (!c) return;
     const list = c.students || [];
     const selDate = $("date").value || today();
@@ -1119,34 +1132,19 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     const place = $("exportPlace").value.trim() || "ក្រុងព្រះសីហនុ";
     const signer = $("exportSigner").value.trim() || "ពីន គុយ";
 
-    let grandP = 0, grandA = 0, femaleCount = 0;
-    const rowsHtml = list.map((s, i) => {
-      if (s.sex === "ស") femaleCount++;
-      let p = 0, a = 0;
-      let daysHtml = "";
-      for (let day = 1; day <= 31; day++) {
-        const key = `${ym}-${String(day).padStart(2, "0")}`;
-        const m = s.marks?.[key] || "";
-        if (m === "P") p++;
-        if (m === "A") a++;
-        const cls = m === "A" ? "mark-a" : m === "P" ? "mark-p" : "";
-        daysHtml += `<td class="day ${cls}">${esc(m)}</td>`;
-      }
-      grandP += p;
-      grandA += a;
-      return `<tr>
-        <td class="c">${i + 1}</td>
-        <td class="name">${esc(s.name)}</td>
-        <td class="c">${esc(s.sex)}</td>
-        ${daysHtml}
-        <td class="c">${p}</td>
-        <td class="c">${a}</td>
-        <td class="c">${p + a}</td>
-      </tr>`;
+    const femaleCount = list.filter(s => s.sex === "ស").length;
+    const initialMm = selDate.slice(5, 7); // MM
+    const monthOptionsHtml = KHMER_MONTHS.map((label, i) => {
+      const mm = String(i + 1).padStart(2, "0");
+      return `<button type="button" class="month-opt" role="option" data-mm="${mm}" aria-selected="${mm === initialMm}" onclick="setMonth('${mm}');closeMonthMenu()">ខែ ${esc(label)}</button>`;
     }).join("");
-
-    const totalMarked = grandP + grandA;
-    const absentPct = totalMarked ? ((grandA / totalMarked) * 100).toFixed(1) : "0";
+    const safeJson = v => JSON.stringify(v).replace(/</g, "\\u003c");
+    const pdfPayload = safeJson({
+      name: c.name || "",
+      initialMm,
+      months: KHMER_MONTHS,
+      students: list.map(s => ({ name: s.name || "", sex: s.sex || "", marks: s.marks || {} }))
+    });
     const dayHeaders = Array.from({ length: 31 }, (_, i) => `<th class="day">${i + 1}</th>`).join("");
 
     const docHtml = `<!DOCTYPE html>
@@ -1260,17 +1258,82 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
   .btn-action { transition: filter .18s, box-shadow .18s, translate .18s; }
   @media (hover: hover) { .btn-action:hover { filter: brightness(1.1); translate: 0 -1px; box-shadow: 0 4px 12px rgb(0 0 0 / .2); } }
   .btn-back { background: #fff; color: #17202b; border: 1px solid #c5ceda; }
+  .month-dd { position: relative; display: flex; }
+  .btn-month {
+    font-family: inherit;
+    background: #fff;
+    color: #17202b;
+    border: 1px solid #c5ceda;
+    padding: 8px 10px 8px 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 120px;
+    white-space: nowrap;
+  }
+  .btn-month::after {
+    content: "";
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;
+    transition: transform .15s;
+  }
+  .btn-month[aria-expanded="true"]::after { transform: rotate(180deg); }
+  .btn-month:focus-visible { outline: 2px solid #1d5fd1; outline-offset: 1px; }
+  @media (hover: hover) { .btn-month:hover { background-color: #f8fafc; border-color: #9aa6b5; } }
+  .month-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 100%;
+    width: max-content;
+    max-height: 280px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #c5ceda;
+    border-radius: 8px;
+    padding: 4px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / .16);
+    z-index: 20;
+  }
+  .month-menu[hidden] { display: none !important; }
+  .month-opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: #17202b;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .month-opt:hover, .month-opt:focus-visible { background: #eef3f9; outline: none; }
+  .month-opt[aria-selected="true"] { background: #e8f0fe; color: #1d5fd1; font-weight: 700; }
+  .month-opt[aria-selected="true"]::after { content: "✓"; font-size: 12px; }
   .btn-print { background: #1d5fd1; color: #fff; }
   .btn-pdf { background: #c0362c; color: #fff; }
+  .btn-excel { background: #1d6f42; color: #fff; }
   .print-hint { font-size: 11px; color: #5d6b7c; }
-  .btn-print::before,.btn-pdf::before{content:"";display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+  .btn-print::before,.btn-pdf::before,.btn-excel::before{content:"";display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 .btn-print::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M7%208V3h10v5M7%2017H4V8h16v9h-3M7%2014h10v7H7z%27/%3E%3C/svg%3E")}
-.btn-pdf::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%204v12M7%2011l5%205%205-5M4%2020h16%27/%3E%3C/svg%3E")}
+.btn-pdf::before,.btn-excel::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%204v12M7%2011l5%205%205-5M4%2020h16%27/%3E%3C/svg%3E")}
   #sheet { width: 200mm; background: #fff; display: flow-root; }
   /* Screen only: show the A4 sheet as a page scaled to fit the device */
   @media screen {
     body { background: #e9edf1; }
-    .no-print-bar { flex-wrap: wrap; position: sticky; left: 0; top: 0; z-index: 1; }
+    .no-print-bar { flex-wrap: wrap; position: sticky; left: 0; top: 0; z-index: 10; }
     #page {
       width: calc(var(--pw, 772) * 1px);
       height: calc(var(--ph, 1071) * 1px);
@@ -1283,8 +1346,12 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     #sheet { transform: scale(var(--s, 1)); transform-origin: 0 0; }
   }
   @media screen and (max-width: 600px) {
-    .no-print-bar { position: static; padding: 8px; }
-    .btn-action { flex: 1; min-height: 44px; }
+    .no-print-bar { position: static; padding: 8px; gap: 6px; }
+    .btn-action { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 8px 6px; font-size: 12px; white-space: nowrap; }
+    .month-dd { flex: 1 1 auto; min-width: 0; }
+    .btn-month { width: 100%; min-width: 0; padding: 8px 8px; gap: 4px; }
+    .btn-month::after { width: 12px; height: 12px; }
+    .btn-print::before, .btn-pdf::before, .btn-excel::before { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
     .print-hint { flex-basis: 100%; text-align: center; }
   }
   @media print {
@@ -1298,9 +1365,16 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
 <body>
   <div class="no-print-bar">
     <button class="btn-action btn-back" onclick="parent.backFromPreview()">&#8592; Back</button>
-    <button class="btn-action btn-print" onclick="window.print()">Print</button>
+    <div class="month-dd" id="monthDd">
+      <button type="button" id="monthBtn" class="btn-action btn-month" aria-haspopup="listbox" aria-expanded="false" onclick="toggleMonthMenu()">ខែ ${esc(khMonth)}</button>
+      <div id="monthMenu" class="month-menu" role="listbox" aria-label="Select month" hidden>${monthOptionsHtml}</div>
+    </div>
+    ${isExcel
+      ? `<button class="btn-action btn-excel" onclick="saveAsExcel()">Save Excel</button>
+    <span class="print-hint">Click "Save Excel" to download automatically.</span>`
+      : `<button class="btn-action btn-print" onclick="window.print()">Print</button>
     <button class="btn-action btn-pdf" onclick="saveAsPdf()">Save PDF</button>
-    <span class="print-hint">Click "Save PDF" to download automatically, or "Print" to print.</span>
+    <span class="print-hint">Click "Save PDF" to download automatically, or "Print" to print.</span>`}
   </div>
   <div id="page"><div id="sheet">
   <div class="header-top">
@@ -1326,15 +1400,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
         <th class="tot">សរុប</th>
       </tr>
     </thead>
-    <tbody>
-      ${rowsHtml || `<tr><td colspan="37" class="c" style="padding:12px">គ្មានទិន្នន័យសិស្ស</td></tr>`}
-      <tr class="total-row">
-        <td colspan="34" style="text-align:right;padding-right:8px">សរុប</td>
-        <td class="c">${grandP}</td>
-        <td class="c">${grandA}</td>
-        <td class="c">${grandP + grandA}</td>
-      </tr>
-    </tbody>
+    <tbody id="pdfRows"></tbody>
   </table>
   <div class="summary-row">
     <div class="summary-stats">
@@ -1357,9 +1423,92 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     </div>
   </div>
   </div></div>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>
+  ${isExcel ? "" : `<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>`}
   <script>
+    const PDF_DATA = ${pdfPayload};
+    let currentMm = PDF_DATA.initialMm;
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+    function toggleMonthMenu() {
+      const menu = document.getElementById('monthMenu');
+      const btn = document.getElementById('monthBtn');
+      const open = menu.hidden;
+      menu.hidden = !open;
+      btn.setAttribute('aria-expanded', open);
+    }
+    function closeMonthMenu() {
+      const menu = document.getElementById('monthMenu');
+      const btn = document.getElementById('monthBtn');
+      if (menu) menu.hidden = true;
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+    document.addEventListener('click', e => {
+      const dd = document.getElementById('monthDd');
+      if (dd && !dd.contains(e.target)) closeMonthMenu();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeMonthMenu();
+    });
+
+    // Switch preview month in place (fetches matching month across all years)
+    function setMonth(mm) {
+      currentMm = mm;
+      const mIdx = Math.max(0, Math.min(11, parseInt(mm, 10) - 1));
+      const khMonth = PDF_DATA.months[mIdx] || '';
+      document.title = PDF_DATA.name + ' - Attendance ' + mm;
+      const monthEl = document.querySelector('.title-month strong');
+      if (monthEl) monthEl.textContent = khMonth;
+
+      const suffix = '-' + mm + '-';
+      let grandP = 0, grandA = 0;
+      const rowsHtml = PDF_DATA.students.map((s, i) => {
+        const marks = s.marks || {};
+        const dayMarks = {};
+        Object.keys(marks).sort().forEach(k => {
+          if (k.length >= 10 && k.slice(4, 8) === suffix && marks[k]) {
+            const d = parseInt(k.slice(8, 10), 10);
+            if (d >= 1 && d <= 31) dayMarks[d] = marks[k];
+          }
+        });
+        let p = 0, a = 0;
+        let daysHtml = '';
+        for (let day = 1; day <= 31; day++) {
+          const m = dayMarks[day] || '';
+          if (m === 'P') p++;
+          if (m === 'A') a++;
+          const cls = m === 'A' ? 'mark-a' : m === 'P' ? 'mark-p' : '';
+          daysHtml += '<td class="day ' + cls + '">' + esc(m) + '</td>';
+        }
+        grandP += p;
+        grandA += a;
+        return '<tr>'
+          + '<td class="c">' + (i + 1) + '</td>'
+          + '<td class="name">' + esc(s.name) + '</td>'
+          + '<td class="c">' + esc(s.sex) + '</td>'
+          + daysHtml
+          + '<td class="c">' + p + '</td>'
+          + '<td class="c">' + a + '</td>'
+          + '<td class="c">' + (p + a) + '</td>'
+          + '</tr>';
+      }).join('');
+
+      document.getElementById('pdfRows').innerHTML =
+        (rowsHtml || '<tr><td colspan="37" class="c" style="padding:12px">គ្មានទិន្នន័យសិស្ស</td></tr>')
+        + '<tr class="total-row">'
+        + '<td colspan="34" style="text-align:right;padding-right:8px">សរុប</td>'
+        + '<td class="c">' + grandP + '</td>'
+        + '<td class="c">' + grandA + '</td>'
+        + '<td class="c">' + (grandP + grandA) + '</td>'
+        + '</tr>';
+      const btn = document.getElementById('monthBtn');
+      if (btn) btn.textContent = 'ខែ ' + khMonth;
+      document.querySelectorAll('.month-opt').forEach(opt => {
+        opt.setAttribute('aria-selected', opt.dataset.mm === mm);
+      });
+      fitPage();
+    }
+
     // Shrink the on-screen preview to the window width (print and PDF are unaffected).
     let baseWidth = 0;
     function fitScreen() {
@@ -1405,10 +1554,19 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
       baseWidth = base;
       fitScreen();
     }
+    setMonth(PDF_DATA.initialMm);
     document.fonts.ready.then(fitPage);
     window.addEventListener('load', fitPage);
     window.addEventListener('beforeprint', fitPage);
     window.addEventListener('resize', fitScreen);
+
+    function saveAsExcel() {
+      const ok = parent.exportExcelForMonth && parent.exportExcelForMonth(currentMm);
+      if (!ok) {
+        const hint = document.querySelector('.print-hint');
+        if (hint) hint.textContent = 'SheetJS not loaded; .xlsx export requires network or inline bundle.';
+      }
+    }
 
     async function saveAsPdf() {
       if (typeof html2canvas === 'undefined' || !window.jspdf) { window.print(); return; }
@@ -1445,7 +1603,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     closePreview();
     const frame = document.createElement("iframe");
     frame.id = "preview";
-    frame.title = "PDF preview";
+    frame.title = isExcel ? "Excel preview" : "PDF preview";
     frame.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:100;background:#e9edf1";
     document.body.append(frame);
     document.documentElement.style.overflow = "hidden";
@@ -1453,7 +1611,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     frame.contentDocument.write(docHtml);
     frame.contentDocument.close();
     history.pushState({ preview: true }, ""); // so the phone's Back button closes it too
-  };
+  }
 
   function closePreview() {
     $("preview")?.remove();
