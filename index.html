@@ -297,32 +297,32 @@ html.kb dialog[open]{position:fixed;top:auto;bottom:calc(var(--kb) + 8px);margin
 /* AI Scan Photo Button & Dialog */
 #scoreScanBtn{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--acc) 14%,var(--card));border-color:color-mix(in srgb,var(--acc) 50%,var(--line));color:var(--acc)}
 #scoreScanBtn::before{content:"";display:inline-block;width:16px;height:16px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M23%2019a2%202%200%200%201-2%202H3a2%202%200%200%201-2-2V8a2%202%200%200%201%202-2h4l2-3h6l2%203h4a2%202%200%200%201%202%202z%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2713%27%20r%3D%274%27/%3E%3C/svg%3E")}
-#scanDlg{max-width:600px;max-height:92dvh;overflow-y:auto}
-#scanPreviewWrap{margin:10px 0;text-align:center}
-#scanPreview{max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--line);display:none}
-#scanResults{max-height:260px;overflow-y:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px}
-#scanResults table{width:100%;font-size:13px}
-#scanResults th,#scanResults td{padding:6px 8px;border-bottom:1px solid var(--line)}
-#scanResults input[type=number]{width:72px;padding:4px 6px;text-align:center;margin-top:0}
+:is(#scanDlg,#rosterDlg){max-width:600px;max-height:92dvh;overflow-y:auto}
+:is(#scanPreviewWrap,#rosterPreviewWrap){margin:10px 0;text-align:center}
+:is(#scanPreview,#rosterPreview){max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--line);display:none}
+:is(#scanResults,#rosterResults){max-height:260px;overflow-y:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px}
+:is(#scanResults,#rosterResults) table{width:100%;font-size:13px}
+:is(#scanResults,#rosterResults) th,:is(#scanResults,#rosterResults) td{padding:6px 8px;border-bottom:1px solid var(--line)}
+:is(#scanResults,#rosterResults) input[type=number]{width:72px;padding:4px 6px;text-align:center;margin-top:0}
 .scan-warn{color:#d97706;font-size:12px}
 /* Animation while the AI reads the photo */
-#scanStatus.busy:not(:empty){display:flex;align-items:center;justify-content:center;gap:8px;color:var(--acc);font-weight:600;animation:scanPulse 1.4s ease-in-out infinite}
-#scanStatus.busy:not(:empty)::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;border:3px solid color-mix(in srgb,var(--acc) 22%,transparent);border-top-color:var(--acc);animation:waitSpin .8s linear infinite}
-#scanStatus.busy:not(:empty)::after{content:"...";width:1.2em;margin-left:-8px;text-align:left;overflow:hidden;white-space:nowrap;animation:scanDots 1.2s steps(1,end) infinite}
+:is(#scanStatus,#rosterStatus).busy:not(:empty){display:flex;align-items:center;justify-content:center;gap:8px;color:var(--acc);font-weight:600;animation:scanPulse 1.4s ease-in-out infinite}
+:is(#scanStatus,#rosterStatus).busy:not(:empty)::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;border:3px solid color-mix(in srgb,var(--acc) 22%,transparent);border-top-color:var(--acc);animation:waitSpin .8s linear infinite}
+:is(#scanStatus,#rosterStatus).busy:not(:empty)::after{content:"...";width:1.2em;margin-left:-8px;text-align:left;overflow:hidden;white-space:nowrap;animation:scanDots 1.2s steps(1,end) infinite}
 @keyframes scanDots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
 @keyframes scanPulse{50%{opacity:.6}}
-@media (prefers-reduced-motion:reduce){#scanStatus.busy,#scanStatus.busy::before,#scanStatus.busy::after{animation:none!important}}
-#scanRunBtn .ai-ico{width:18px;height:18px;margin-right:6px;vertical-align:-4px;fill:currentColor}
-#scanRunBtn .ai-ico path{transform-box:fill-box;transform-origin:center}
-#scanRunBtn:not(:disabled),#scanRunBtn.working{color:#fff;border-color:transparent;background:linear-gradient(110deg,#4f46e5,#9333ea,#db2777,#9333ea,#4f46e5);background-size:250% 100%;animation:aiFlow 3s linear infinite}
-#scanRunBtn:not(:disabled) .ai-ico path,#scanRunBtn.working .ai-ico path{animation:aiTwinkle 1.6s ease-in-out infinite}
-#scanRunBtn .ai-ico path:nth-child(2){animation-delay:.4s!important}
-#scanRunBtn .ai-ico path:nth-child(3){animation-delay:.8s!important}
-#scanRunBtn.working{opacity:1;cursor:progress}
-#scanRunBtn.working .ai-ico path{animation-duration:.7s}
+@media (prefers-reduced-motion:reduce){:is(#scanStatus,#rosterStatus).busy,:is(#scanStatus,#rosterStatus).busy::before,:is(#scanStatus,#rosterStatus).busy::after{animation:none!important}}
+:is(#scanRunBtn,#rosterRunBtn) .ai-ico{width:18px;height:18px;margin-right:6px;vertical-align:-4px;fill:currentColor}
+:is(#scanRunBtn,#rosterRunBtn) .ai-ico path{transform-box:fill-box;transform-origin:center}
+:is(#scanRunBtn,#rosterRunBtn):not(:disabled),:is(#scanRunBtn,#rosterRunBtn).working{color:#fff;border-color:transparent;background:linear-gradient(110deg,#4f46e5,#9333ea,#db2777,#9333ea,#4f46e5);background-size:250% 100%;animation:aiFlow 3s linear infinite}
+:is(#scanRunBtn,#rosterRunBtn):not(:disabled) .ai-ico path,:is(#scanRunBtn,#rosterRunBtn).working .ai-ico path{animation:aiTwinkle 1.6s ease-in-out infinite}
+:is(#scanRunBtn,#rosterRunBtn) .ai-ico path:nth-child(2){animation-delay:.4s!important}
+:is(#scanRunBtn,#rosterRunBtn) .ai-ico path:nth-child(3){animation-delay:.8s!important}
+:is(#scanRunBtn,#rosterRunBtn).working{opacity:1;cursor:progress}
+:is(#scanRunBtn,#rosterRunBtn).working .ai-ico path{animation-duration:.7s}
 @keyframes aiFlow{from{background-position:100% 0}to{background-position:-150% 0}}
 @keyframes aiTwinkle{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.6) rotate(20deg);opacity:.55}}
-@media (prefers-reduced-motion:reduce){#scanRunBtn,#scanRunBtn .ai-ico path{animation:none!important}}
+@media (prefers-reduced-motion:reduce){:is(#scanRunBtn,#rosterRunBtn),:is(#scanRunBtn,#rosterRunBtn) .ai-ico path{animation:none!important}}
 #coefInput{width:100%;max-width:88px;margin:2px auto 0;padding:4px 6px;text-align:center;font:inherit;font-weight:700}
 /* Score dialog: name, totals and buttons stay put; only the subject list scrolls */
 #scoreDlg[open]{display:flex;flex-direction:column;overflow:hidden;padding:0}
@@ -334,7 +334,7 @@ html.kb dialog[open]{position:fixed;top:auto;bottom:calc(var(--kb) + 8px);margin
   /* 16px stops iPhones zooming in on the field */
   #scoreDlg .score-field input{font-size:16px}
   /* Keyboard open: fit inside the space above it (these must outrank the dvh limits) */
-  html.kb #scoreDlg[open],html.kb #scanDlg[open]{max-height:calc(var(--vvh) - 16px)}
+  html.kb #scoreDlg[open],html.kb :is(#scanDlg,#rosterDlg)[open]{max-height:calc(var(--vvh) - 16px)}
   html.kb #scoreForm{padding:10px}
   html.kb #scoreDlgTitle{font-size:14px}
   html.kb #scoreDlgLive{padding:4px 8px;margin-bottom:0}
@@ -345,6 +345,14 @@ html.kb dialog[open]{position:fixed;top:auto;bottom:calc(var(--kb) + 8px);margin
   html.kb #scoreForm>.row:last-child .row{gap:4px}
   html.kb #scoreForm>.row:last-child button{padding:6px 9px;font-size:13px}
 }
+/* Scan a photo of a student list */
+#rosterBtn::before{content:"";display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M23%2019a2%202%200%200%201-2%202H3a2%202%200%200%201-2-2V8a2%202%200%200%201%202-2h4l2-3h6l2%203h4a2%202%200%200%201%202%202z%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2713%27%20r%3D%274%27/%3E%3C/svg%3E")}
+#rosterResults th,#rosterResults td{padding:5px 4px}
+#rosterResults input,#rosterResults select{margin:0;padding:5px 6px;border-radius:8px}
+#rosterResults input[type=checkbox]{width:18px;height:18px}
+#rosterResults .r-no{width:52px;text-align:center}
+#rosterResults .r-name{width:100%;min-width:120px}
+@media (pointer:coarse){#rosterResults input,#rosterResults select{font-size:16px}}
 </style>
 <script>
 /* Set the theme before the page draws: saved choice first, otherwise the device setting */
@@ -409,6 +417,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
       <div class="row" style="margin-top:10px">
          <button id="template">ទាញយកគំរូបញ្ជីសិស្ស  excel</button>
          <button id="importBtn">ដាក់បញ្ជីសិស្សចូលតាម excel</button>
+        <button type="button" id="rosterBtn">ស្កេនបញ្ជីសិស្សពីរូបថត (AI)</button>
         <button id="export">មើលឬទាញយកជា Excel</button>
         <button id="exportPdf">មើលឬទាញយកជា PDF</button>
         <input id="exportSchool" placeholder="ឈ្មោះសាលា" value="វិទ្យាល័យ ហ៊ុន សែន មិត្តភាព" aria-label="School name" style="width:180px">
@@ -583,6 +592,33 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
   <div class="row" style="margin-top:12px;justify-content:flex-end">
     <button type="button" id="scanCancelBtn">Cancel</button>
     <button type="button" id="scanApplyBtn" class="main" hidden>បញ្ចូលពិន្ទុទាំងអស់</button>
+  </div>
+</dialog>
+
+<!-- Scan a photo of a student list -->
+<dialog id="rosterDlg">
+  <div class="row" style="justify-content:space-between;margin-bottom:8px">
+    <h2 style="margin:0">ស្កេនបញ្ជីសិស្ស (AI)</h2>
+    <span class="mut" id="rosterMeta"></span>
+  </div>
+  <div class="row">
+    <button type="button" id="rosterCamBtn" class="main">ថតរូប</button>
+    <button type="button" id="rosterPickBtn" class="main">ជ្រើសពីឯកសារ</button>
+    <input type="file" id="rosterFile" accept="image/*" hidden>
+    <button type="button" id="rosterRunBtn" disabled><svg class="ai-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 2l.9 2.600 2.600.9-2.600.9L19 9l-.9-2.600-2.600-.9 2.600-.9z"/><path d="M19 16l.7 1.800 1.800.7-1.800.7L19 21l-.7-1.800-1.800-.7 1.800-.7z"/></svg>ចាប់ផ្ដើមស្កេន</button>
+  </div>
+  <div id="rosterPreviewWrap"><img id="rosterPreview" alt="Student list preview"></div>
+  <p class="mut" id="rosterStatus" role="status" style="margin:6px 0"></p>
+  <p class="err" id="rosterErr" role="alert"></p>
+  <div id="rosterResults" hidden>
+    <table>
+      <thead><tr><th></th><th>ល.រ</th><th>ឈ្មោះសិស្ស</th><th>ភេទ</th></tr></thead>
+      <tbody id="rosterBody"></tbody>
+    </table>
+  </div>
+  <div class="row" style="margin-top:12px;justify-content:flex-end">
+    <button type="button" id="rosterCancelBtn">Cancel</button>
+    <button type="button" id="rosterApplyBtn" class="main" hidden></button>
   </div>
 </dialog>
 
@@ -2015,6 +2051,141 @@ Use numeric values for "no" and "score". If a score cell is empty, omit that row
     $("scoreSubject").value = subKey;
     renderScoreView();
     $("scoreMsg").textContent = `បានបញ្ចូលពិន្ទុ ${sub.label} ចំនួន ${applied} នាក់ដោយជោគជ័យ។`;
+  };
+
+  // ---- Add students from a photo of a list (same AI backend as the score scanner) ----
+  let rosterData = "", rosterJob = 0; // rosterJob changes whenever an older scan must be ignored
+  const nameKey = n => String(n || "").normalize("NFC").replace(/[\s\u200b]+/g, "").toLowerCase();
+  const sexOf = v => {
+    const t = String(v ?? "").trim().toLowerCase();
+    if (["ប", "ប្រុស", "m", "male"].includes(t)) return "ប";
+    return ["ស", "ស្រី", "f", "female"].includes(t) ? "ស" : "";
+  };
+
+  const rosterBusy = on => {
+    for (const id of ["rosterCamBtn", "rosterPickBtn"]) $(id).disabled = on;
+    $("rosterRunBtn").disabled = on || !rosterData;
+    $("rosterRunBtn").classList.toggle("working", on);
+    $("rosterStatus").classList.toggle("busy", on);
+  };
+  const clearRosterResults = () => {
+    $("rosterBody").textContent = "";
+    $("rosterResults").hidden = true;
+    $("rosterApplyBtn").hidden = true;
+    $("rosterStatus").textContent = "";
+    $("rosterErr").textContent = "";
+  };
+  const checkedRows = () => [...$("rosterBody").rows].filter(tr => tr.querySelector("[type=checkbox]").checked && tr.querySelector(".r-name").value.trim());
+  const updateRosterCount = () => {
+    const n = checkedRows().length;
+    $("rosterApplyBtn").textContent = `បញ្ចូលសិស្ស ${n} នាក់`;
+    $("rosterApplyBtn").disabled = !n;
+  };
+
+  $("rosterBtn").onclick = () => {
+    const c = curClass(); if (!c) return;
+    rosterJob++;
+    rosterData = "";
+    $("rosterPreview").removeAttribute("src");
+    $("rosterPreview").style.display = "none";
+    clearRosterResults();
+    rosterBusy(false);
+    $("rosterMeta").textContent = c.name;
+    $("rosterDlg").showModal();
+  };
+  $("rosterCancelBtn").onclick = () => $("rosterDlg").close();
+  $("rosterDlg").addEventListener("close", () => { rosterJob++; });
+  $("rosterCamBtn").onclick = () => { $("rosterFile").setAttribute("capture", "environment"); $("rosterFile").click(); };
+  $("rosterPickBtn").onclick = () => { $("rosterFile").removeAttribute("capture"); $("rosterFile").click(); };
+
+  $("rosterFile").onchange = () => {
+    const f = $("rosterFile").files[0];
+    $("rosterFile").value = "";
+    if (!f) return;
+    const job = ++rosterJob;
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      if (job !== rosterJob) return;
+      const ratio = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * ratio);
+      canvas.height = Math.round(img.height * ratio);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+      rosterData = dataUrl.split(",")[1] || "";
+      $("rosterPreview").src = dataUrl;
+      $("rosterPreview").style.display = "inline-block";
+      clearRosterResults();
+      rosterBusy(false);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); $("rosterErr").textContent = "មិនអាចបើករូបភាពនេះបានទេ។"; };
+    img.src = url;
+  };
+
+  $("rosterRunBtn").onclick = async () => {
+    const c = curClass(); if (!c || !rosterData) return;
+    const job = ++rosterJob;
+    clearRosterResults();
+    rosterBusy(true);
+    $("rosterStatus").textContent = "AI កំពុងអានបញ្ជីឈ្មោះ";
+    const prompt = `This is a photo of a Cambodian school class list, printed or handwritten. It may have two columns (for example numbers 1-40 on the left and 41-80 on the right).
+Extract EVERY student in order of their list number. Ignore titles, headers, totals and signatures.
+Return ONLY a valid JSON array, no markdown fences, in this exact format:
+[{"no": 1, "name": "student name", "sex": "ប"}, ...]
+Keep names exactly as written, in Khmer if written in Khmer. "sex" is "ប" for male or "ស" for female, taken only from the sex column; use "" if the photo does not show it. Do not guess it from the name.`;
+    try {
+      const res = await fetch(CLOUD_URL, { method: "POST", body: JSON.stringify({ key: CLOUD_KEY, action: "scan", prompt, mime: "image/jpeg", data: rosterData }) });
+      const out = await res.json();
+      if (!out.ok) throw new Error(out.error || "Scan failed");
+      const parsed = JSON.parse(String(out.text || "[]").replace(/^\s*```(?:json)?|```\s*$/g, ""));
+      if (!Array.isArray(parsed)) throw new Error("AI did not return a list");
+      if (job !== rosterJob) return;
+
+      const seen = new Set((c.students || []).map(x => nameKey(x.name)));
+      let skipped = 0;
+      for (const item of parsed) {
+        const name = String(item?.name ?? "").trim();
+        if (!name) continue;
+        const dup = seen.has(nameKey(name));
+        seen.add(nameKey(name));
+        if (dup) skipped++;
+        const sex = sexOf(item.sex);
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><input type="checkbox" aria-label="Add this student"${dup ? "" : " checked"}></td>`
+          + `<td><input class="r-no" aria-label="Student ID" maxlength="30" value="${esc(item.no ?? "")}"></td>`
+          + `<td><input class="r-name" aria-label="Student name" maxlength="100" value="${esc(name)}">${dup ? '<div class="scan-warn">មានឈ្មោះនេះរួចហើយ</div>' : ""}</td>`
+          + `<td><select aria-label="Gender">${["", "ប", "ស"].map(v => `<option value="${v}"${v === sex ? " selected" : ""}>${v || "–"}</option>`).join("")}</select></td>`;
+        $("rosterBody").append(tr);
+      }
+      const found = $("rosterBody").rows.length;
+      if (!found) throw new Error("រកមិនឃើញឈ្មោះសិស្សក្នុងរូបភាពនេះទេ។");
+      $("rosterResults").hidden = false;
+      $("rosterApplyBtn").hidden = false;
+      updateRosterCount();
+      $("rosterStatus").textContent = `ស្កេនបាន ${found} នាក់${skipped ? ` (ឈ្មោះស្ទួន ${skipped})` : ""}។ សូមពិនិត្យឈ្មោះ និងភេទមុនពេលបញ្ចូល។`;
+    } catch (e) {
+      if (job !== rosterJob) return;
+      $("rosterStatus").textContent = "";
+      $("rosterErr").textContent = "កំហុស: " + e.message;
+    }
+    rosterBusy(false);
+  };
+  $("rosterBody").addEventListener("input", updateRosterCount);
+  $("rosterBody").addEventListener("change", updateRosterCount);
+
+  $("rosterApplyBtn").onclick = async () => {
+    const c = curClass(); if (!c) return;
+    const rows = checkedRows();
+    c.students = c.students || [];
+    for (const tr of rows) {
+      c.students.push({ id: tr.querySelector(".r-no").value.trim(), name: tr.querySelector(".r-name").value.trim(), sex: tr.querySelector("select").value, marks: {} });
+    }
+    $("rosterDlg").close();
+    await save();
+    renderClass();
+    $("msg").textContent = `បានបញ្ចូលសិស្ស ${rows.length} នាក់។`;
   };
 
   // Excel import / template / export
