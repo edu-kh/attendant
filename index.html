@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Class Attendance</title>
-<meta name="claude:search" content="A per-class password-locked attendance dashboard. Teachers manage classes from Home, get a control link per class, add/edit or import students from Excel, mark P/A, and export .xlsx.">
+<meta name="claude:search" content="A per-class password-locked attendance dashboard. Teachers manage classes from Home, get a control link per class, add/edit or import students from Excel, mark P/A, scan scores from photo via AI, and export .xlsx.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Khmer:wght@400;600;700&display=swap">
 <style>
 :root{--bg:#e6e2d8;--card:#f3f0e8;--ink:#232a33;--mut:#55606d;--line:#d3cdbf;--acc:#1d5fd1;--on:#fff;--p:#16794a;--a:#c0362c}
@@ -93,6 +93,7 @@ select.pick:hover{border-color:var(--acc)}
 select.pick,select.pick::picker(select){appearance:base-select}
 select.pick{display:inline-flex;align-items:center;min-height:0}
 select.pick::picker-icon{display:none}
+select.pick::picker(select){max-height:min(50dvh,320px);overflow-y:auto;overscroll-behavior:contain}
 select.pick::picker(select){margin-top:6px;min-width:anchor-size(width);padding:6px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 10px 30px rgb(0 0 0/.18)}
 select.pick option{padding:8px 14px;border-radius:10px;justify-content:center}
 select.pick option::checkmark{display:none}
@@ -204,6 +205,146 @@ html.kb dialog[open]{position:fixed;top:auto;bottom:calc(var(--kb) + 8px);margin
 #waitDlg h2{margin:0 0 6px;font-size:1.1rem}
 #waitDlg p{margin:0;opacity:.65;font-size:.9rem}
 @keyframes waitSpin{to{transform:rotate(360deg)}}
+/* Score entry button & view */
+#scoreBtn{display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--acc) 12%,var(--card));border-color:color-mix(in srgb,var(--acc) 45%,var(--line));color:var(--acc);white-space:nowrap}
+#scoreBtn::before,#scoreBackBtn::before,#scoreExportBtn::before{content:"";display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#scoreBtn::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M9%205H7a2%202%200%200%200-2%202v12a2%202%200%200%200%202%202h10a2%202%200%200%200%202-2V7a2%202%200%200%200-2-2h-2%27/%3E%3Crect%20x%3D%279%27%20y%3D%273%27%20width%3D%276%27%20height%3D%274%27%20rx%3D%271%27/%3E%3Cpath%20d%3D%27M9%2012h6M9%2016h4%27/%3E%3C/svg%3E")}
+#scoreBackBtn::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M19%2012H5M12%2019l-7-7%207-7%27/%3E%3C/svg%3E")}
+#scoreExportBtn{background:#d5f2df;border-color:#a6dfba;color:#10603a}
+#scoreExportBtn::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%204h16v16H4zM4%2010h16M4%2015h16M10%204v16%27/%3E%3C/svg%3E")}
+@media (hover:hover){#scoreExportBtn:hover{background:#c2ecd0;border-color:#16794a}}
+#scoreHead{display:flex;flex-direction:column;gap:10px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.score-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#scoreMonth{width:10.5rem;padding:6px 10px}
+#scoreSubject{flex:1 1 180px;max-width:260px}
+#scoreSearch{flex:1 1 180px;border-radius:999px;padding:8px 16px;background:var(--bg)}
+.score-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+.score-stats .stat{padding:8px 6px}
+.score-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 12px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.score-row:hover{border-color:var(--acc)}
+.score-sub{font-size:12px;color:var(--mut);margin-top:2px}
+.score-summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:flex-end}
+.score-chip{display:inline-flex;align-items:baseline;gap:4px;font-size:12px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:var(--bg);white-space:nowrap}
+.score-chip b{font-size:13px}
+.grade-badge{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 8px;border-radius:999px;font-weight:700;font-size:13px;border:1px solid var(--line)}
+.grade-A,.grade-B{background:color-mix(in srgb,var(--p) 15%,var(--card));border-color:color-mix(in srgb,var(--p) 45%,var(--line));color:var(--p)}
+.grade-C,.grade-D{background:color-mix(in srgb,var(--acc) 14%,var(--card));border-color:color-mix(in srgb,var(--acc) 45%,var(--line));color:var(--acc)}
+.grade-E{background:color-mix(in srgb,#d97706 15%,var(--card));border-color:color-mix(in srgb,#d97706 45%,var(--line));color:#b45309}
+.grade-F{background:color-mix(in srgb,var(--a) 13%,var(--card));border-color:color-mix(in srgb,var(--a) 40%,var(--line));color:var(--a)}
+:root[data-theme=dark] .grade-E{color:#fbbf24}
+.score-input-wrap{display:flex;align-items:center;gap:4px}
+.score-input{width:76px;text-align:center;font-weight:600;padding:8px 6px}
+.score-input[aria-invalid=true]{border-color:var(--a);background:color-mix(in srgb,var(--a) 8%,var(--card))}
+.score-max{font-size:12px;color:var(--mut);min-width:28px}
+.score-row .edit-btn{width:34px;height:34px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--mut)}
+.score-row .edit-btn:hover{background:var(--bg);color:var(--ink)}
+#scoreDlg{max-width:560px;max-height:90dvh;overflow-y:auto}
+#scoreDlgGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin:10px 0}
+.score-field{display:flex;flex-direction:column;gap:4px}
+.score-field label{font-size:12px;color:var(--mut);display:flex;justify-content:space-between;gap:4px}
+.score-field input{width:100%;margin-top:0;text-align:center;font-weight:600;padding:7px 8px}
+.score-field input[aria-invalid=true]{border-color:var(--a);background:color-mix(in srgb,var(--a) 8%,var(--card))}
+#scoreDlgLive{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);margin-bottom:8px;align-items:center;justify-content:space-between}
+@media (max-width:480px){
+.score-row{gap:8px;padding:9px 8px}
+.score-input{width:64px}
+#scoreDlgGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Mobile: in score view the attendance button takes the score button's place in the top bar */
+@media (max-width:600px){
+#app>.row.card>#scoreBackBtn{display:inline-flex;align-items:center;justify-self:center;grid-area:1/2;min-width:max-content;padding:6px 10px;font-size:13px;border-radius:999px;background:color-mix(in srgb,var(--acc) 12%,var(--card));border-color:color-mix(in srgb,var(--acc) 45%,var(--line));color:var(--acc);white-space:nowrap}
+#app>.row.card.long-name>#scoreBackBtn{grid-area:2/2}
+}
+@media (max-width:359px){
+#app>.row.card>#scoreBackBtn{grid-area:2/1/auto/-1}
+#app>.row.card.long-name>#scoreBackBtn{grid-area:2/1/auto/3;justify-self:start}
+}
+#app:has(#classView[hidden])>.row.card>#scoreBackBtn,#app:has(#scoreView[hidden])>.row.card>#scoreBackBtn,#app:has(#menu:not([hidden]))>.row.card>#scoreBackBtn{display:none}
+/* Mobile: the score button sits in the middle of the top bar */
+#app:has(#classView[hidden]) #scoreBtn,#app:has(#attCard[hidden]) #scoreBtn,#app:has(#menu:not([hidden])) #scoreBtn{display:none}
+@media (max-width:600px){
+#app:has(#classView:not([hidden]))>.row.card{display:grid;grid-template-columns:minmax(min-content,1fr) auto minmax(min-content,1fr);gap:6px;padding-left:10px;padding-right:10px}
+#app>.row.card>#moreBtn{grid-area:1/1;justify-self:start}
+#app:has(#classView:not([hidden]))>.row.card>h1{grid-area:1/1;margin-left:46px;font-size:18px;min-width:2.5em;overflow-wrap:anywhere}
+#app>.row.card>#scoreBtn{grid-area:1/2;min-width:max-content;padding:6px 10px;font-size:13px}
+#app>.row.card>#toggleAdd{grid-area:1/3;justify-self:end;padding:6px 10px;gap:6px;font-size:13px;white-space:nowrap}
+#app>.row.card>#menu{grid-column:1/-1}
+}
+/* Very narrow phones: the score button gets its own centred line */
+@media (max-width:359px){
+#app>.row.card>#scoreBtn{grid-area:2/1/auto/-1;justify-self:center}
+}
+/* Long class name: it gets the full first line, the two buttons go underneath */
+@media (max-width:600px){
+#app:has(#classView:not([hidden]))>.row.card.long-name>h1{grid-area:1/1/auto/-1}
+#app>.row.card.long-name>#scoreBtn{grid-area:2/2}
+#app>.row.card.long-name>#toggleAdd{grid-area:2/3}
+}
+@media (max-width:359px){
+#app>.row.card.long-name>#scoreBtn{grid-area:2/1/auto/3;justify-self:start}
+}
+/* Mobile score list: name keeps the width, totals go on a second line */
+@media (max-width:600px){
+.score-row:has(.score-summary){grid-template-columns:auto minmax(0,1fr) auto}
+.score-row:has(.score-summary)>.score-summary{grid-area:2/1/auto/-1;justify-content:flex-start}
+.score-row:has(.score-summary)>.edit-btn{grid-area:1/3}
+}
+@media (max-width:359px){
+.score-row:has(.score-input-wrap){grid-template-columns:auto minmax(0,1fr) auto}
+.score-row>.score-input-wrap{grid-area:2/1/auto/-1;justify-content:flex-end}
+.score-row:has(.score-input-wrap)>.edit-btn{grid-area:1/3}
+}
+/* AI Scan Photo Button & Dialog */
+#scoreScanBtn{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--acc) 14%,var(--card));border-color:color-mix(in srgb,var(--acc) 50%,var(--line));color:var(--acc)}
+#scoreScanBtn::before{content:"";display:inline-block;width:16px;height:16px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M23%2019a2%202%200%200%201-2%202H3a2%202%200%200%201-2-2V8a2%202%200%200%201%202-2h4l2-3h6l2%203h4a2%202%200%200%201%202%202z%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2713%27%20r%3D%274%27/%3E%3C/svg%3E")}
+#scanDlg{max-width:600px;max-height:92dvh;overflow-y:auto}
+#scanPreviewWrap{margin:10px 0;text-align:center}
+#scanPreview{max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--line);display:none}
+#scanResults{max-height:260px;overflow-y:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px}
+#scanResults table{width:100%;font-size:13px}
+#scanResults th,#scanResults td{padding:6px 8px;border-bottom:1px solid var(--line)}
+#scanResults input[type=number]{width:72px;padding:4px 6px;text-align:center;margin-top:0}
+.scan-warn{color:#d97706;font-size:12px}
+/* Animation while the AI reads the photo */
+#scanStatus.busy:not(:empty){display:flex;align-items:center;justify-content:center;gap:8px;color:var(--acc);font-weight:600;animation:scanPulse 1.4s ease-in-out infinite}
+#scanStatus.busy:not(:empty)::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;border:3px solid color-mix(in srgb,var(--acc) 22%,transparent);border-top-color:var(--acc);animation:waitSpin .8s linear infinite}
+#scanStatus.busy:not(:empty)::after{content:"...";width:1.2em;margin-left:-8px;text-align:left;overflow:hidden;white-space:nowrap;animation:scanDots 1.2s steps(1,end) infinite}
+@keyframes scanDots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+@keyframes scanPulse{50%{opacity:.6}}
+@media (prefers-reduced-motion:reduce){#scanStatus.busy,#scanStatus.busy::before,#scanStatus.busy::after{animation:none!important}}
+#scanRunBtn .ai-ico{width:18px;height:18px;margin-right:6px;vertical-align:-4px;fill:currentColor}
+#scanRunBtn .ai-ico path{transform-box:fill-box;transform-origin:center}
+#scanRunBtn:not(:disabled),#scanRunBtn.working{color:#fff;border-color:transparent;background:linear-gradient(110deg,#4f46e5,#9333ea,#db2777,#9333ea,#4f46e5);background-size:250% 100%;animation:aiFlow 3s linear infinite}
+#scanRunBtn:not(:disabled) .ai-ico path,#scanRunBtn.working .ai-ico path{animation:aiTwinkle 1.6s ease-in-out infinite}
+#scanRunBtn .ai-ico path:nth-child(2){animation-delay:.4s!important}
+#scanRunBtn .ai-ico path:nth-child(3){animation-delay:.8s!important}
+#scanRunBtn.working{opacity:1;cursor:progress}
+#scanRunBtn.working .ai-ico path{animation-duration:.7s}
+@keyframes aiFlow{from{background-position:100% 0}to{background-position:-150% 0}}
+@keyframes aiTwinkle{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.6) rotate(20deg);opacity:.55}}
+@media (prefers-reduced-motion:reduce){#scanRunBtn,#scanRunBtn .ai-ico path{animation:none!important}}
+#coefInput{width:100%;max-width:88px;margin:2px auto 0;padding:4px 6px;text-align:center;font:inherit;font-weight:700}
+/* Score dialog: name, totals and buttons stay put; only the subject list scrolls */
+#scoreDlg[open]{display:flex;flex-direction:column;overflow:hidden;padding:0}
+#scoreForm{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow-y:auto;padding:16px}
+#scoreForm>*{flex-shrink:0}
+#scoreForm>#scoreDlgGrid{flex:1 1 auto;min-height:100px;overflow-y:auto;overscroll-behavior:contain;align-content:start;padding:3px}
+#scoreDlgErr:empty{display:none}
+@media (pointer:coarse){
+  /* 16px stops iPhones zooming in on the field */
+  #scoreDlg .score-field input{font-size:16px}
+  /* Keyboard open: fit inside the space above it (these must outrank the dvh limits) */
+  html.kb #scoreDlg[open],html.kb #scanDlg[open]{max-height:calc(var(--vvh) - 16px)}
+  html.kb #scoreForm{padding:10px}
+  html.kb #scoreDlgTitle{font-size:14px}
+  html.kb #scoreDlgLive{padding:4px 8px;margin-bottom:0}
+  html.kb #scoreDlgGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}
+  html.kb .score-field{gap:1px}
+  html.kb .score-field input{padding:3px 6px}
+  html.kb #scoreForm>.row:last-child{margin-top:0!important;gap:4px}
+  html.kb #scoreForm>.row:last-child .row{gap:4px}
+  html.kb #scoreForm>.row:last-child button{padding:6px 9px;font-size:13px}
+}
 </style>
 <script>
 /* Set the theme before the page draws: saved choice first, otherwise the device setting */
@@ -281,11 +422,11 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
 
     <div class="stats" id="stats"></div>
 
-    <section class="card">
+    <section class="card" id="attCard">
       <div id="attHead">
       <div class="row">
         <h2 class="grow" style="margin:0">ស្រង់អវត្តមាន</h2>
-        
+        <button type="button" id="scoreBtn">បញ្ចូលពិន្ទុ</button>
        <span id="allP"></span>
         <input type="date" id="date" aria-label="Class date">
       </div>
@@ -299,6 +440,26 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
         <thead><tr><th>ID</th><th>Name</th><th>Sex</th><th>Mark</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
+    </section>
+
+    <section class="card" id="scoreView" hidden>
+      <div id="scoreHead">
+        <div class="row">
+          <button type="button" id="scoreBackBtn">ស្រង់អវត្តមាន</button>
+          <h2 class="grow" style="margin:0">បញ្ចូលពិន្ទុប្រចាំខែ</h2>
+          <button type="button" id="scoreScanBtn">ស្កេនរូបភាព (AI)</button>
+          <button type="button" id="scoreExportBtn">មើលឬទាញយកជា Excel</button>
+        </div>
+        <div class="score-controls">
+          <input type="month" id="scoreMonth" aria-label="Score month">
+          <select id="scoreTrack" class="pick" aria-label="ផ្នែក" hidden><option value="" disabled hidden>ជ្រើសផ្នែក</option><option value="science">វិទ្យាសាស្ត្រ</option><option value="social">សង្គម</option></select>
+          <select id="scoreSubject" class="pick" aria-label="Select subject"></select>
+          <input type="search" id="scoreSearch" placeholder="វាយឈ្មោះ ឬ ល.រ" aria-label="Search student score">
+        </div>
+        <div class="score-stats" id="scoreStats"></div>
+        <p class="mut" id="scoreMsg" role="status" style="margin:0"></p>
+      </div>
+      <div id="scoreRows"></div>
     </section>
   </section>
 </main>
@@ -367,6 +528,64 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
   </form>
 </dialog>
 
+<!-- Input student scores dialog -->
+<dialog id="scoreDlg">
+  <form id="scoreForm">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <h2 id="scoreDlgTitle" style="margin:0">បញ្ចូលពិន្ទុ</h2>
+      <span class="mut" id="scoreDlgMeta"></span>
+    </div>
+    <div id="scoreDlgLive"></div>
+    <div id="scoreDlgGrid"></div>
+    <p class="err" id="scoreDlgErr" role="alert"></p>
+    <div class="row" style="margin-top:10px;justify-content:space-between">
+      <div class="row">
+        <button type="button" id="scorePrevBtn" title="Previous student">← មុន</button>
+        <button type="button" id="scoreNextBtn" title="Next student">បន្ទាប់ →</button>
+      </div>
+      <div class="row">
+        <button type="button" id="scoreCancelBtn">Cancel</button>
+        <button class="main" type="submit">Save</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- AI Scan Photo Score Dialog (uses Google Apps Script backend, no API key prompt) -->
+<dialog id="scanDlg">
+  <div class="row" style="justify-content:space-between;margin-bottom:8px">
+    <h2 style="margin:0">ស្កេនរូបភាពបញ្ចូលពិន្ទុ (AI)</h2>
+    <span class="mut" id="scanMeta"></span>
+  </div>
+  <label class="mut" for="scanSubject" style="display:block;margin-top:4px">មុខវិជ្ជាត្រូវបញ្ចូល</label>
+  <select id="scanSubject" class="pick" style="width:100%;margin-top:4px"></select>
+
+  <div class="row" style="margin-top:10px">
+   <button type="button" id="scanCamBtn" class="main">ថតរូប</button>
+<button type="button" id="scanPickBtn" class="main">ជ្រើសពីឯកសារ</button>
+<input type="file" id="scanFile" accept="image/*" hidden>
+    <button type="button" id="scanRunBtn" disabled><svg class="ai-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 2l.9 2.600 2.600.9-2.600.9L19 9l-.9-2.600-2.600-.9 2.600-.9z"/><path d="M19 16l.7 1.800 1.800.7-1.800.7L19 21l-.7-1.800-1.800-.7 1.800-.7z"/></svg>ចាប់ផ្ដើមស្កេន</button>
+  </div>
+
+  <div id="scanPreviewWrap"><img id="scanPreview" alt="Score sheet preview">
+    <div><button type="button" id="scanRemoveBtn" class="del" hidden style="margin-top:8px"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;margin-right:6px;vertical-align:-3px"><path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14"/></svg>លុបរូបភាព</button></div>
+  </div>
+  <p class="mut" id="scanStatus" role="status" style="margin:6px 0"></p>
+  <p class="err" id="scanErr" role="alert"></p>
+
+  <div id="scanResults" hidden>
+    <table>
+      <thead><tr><th>ល.រ</th><th>ឈ្មោះសិស្ស</th><th>ពិន្ទុ</th></tr></thead>
+      <tbody id="scanResultsBody"></tbody>
+    </table>
+  </div>
+
+  <div class="row" style="margin-top:12px;justify-content:flex-end">
+    <button type="button" id="scanCancelBtn">Cancel</button>
+    <button type="button" id="scanApplyBtn" class="main" hidden>បញ្ចូលពិន្ទុទាំងអស់</button>
+  </div>
+</dialog>
+
 <!-- SheetJS for .xlsx import/export -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
@@ -377,12 +596,75 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
   const unlockedSession = new Set();
   const PEN_SVG = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
   const KHMER_MONTHS = ["មករា", "កុម្ភៈ", "មីនា", "មេសា", "ឧសភា", "មិថុនា", "កក្កដា", "សីហា", "កញ្ញា", "តុលា", "វិច្ឆិកា", "ធ្នូ"];
+  const SCORE_SUBJECTS = [
+    { key: "kh_essay", label: "តែង.ក្តី", max: 60 },
+    { key: "kh_read", label: "តាមអាន", max: 40 },
+    { key: "moral", label: "សីលធម៌", max: 50 },
+    { key: "history", label: "ប្រវត្តិ", max: 50 },
+    { key: "geography", label: "ភូមិ", max: 50 },
+    { key: "math", label: "គណិត", max: 100 },
+    { key: "physics", label: "រូប", max: 50 },
+    { key: "chemistry", label: "គីមី", max: 50 },
+    { key: "biology", label: "ជីវ", max: 50 },
+    { key: "earth", label: "ផែនដី", max: 50 },
+    { key: "english", label: "អង់គ្លេស", max: 50 },
+    { key: "french", label: "បារាំង", max: 50 },
+    { key: "chinese", label: "ចិន", max: 50 },
+    { key: "home_econ", label: "កេហៈ", max: 50 },
+    { key: "sport", label: "កីឡា", max: 50 },
+    { key: "health", label: "សុខ.សិក្សា", max: 50 },
+    { key: "life_skill", label: "បំណិន", max: 50 }
+  ];
+  // Grade 9 (9A to 9Z) and grade 10 (10, 10A to 10Z) use their own subjects and maximum scores
+  const G9_MAX = { moral: 35, history: 33, geography: 32, physics: 35, chemistry: 25, biology: 35, earth: 25 };
+  const G9_SUBJECTS = SCORE_SUBJECTS.map(x => ({ ...x, max: G9_MAX[x.key] ?? x.max, label: x.key === "home_econ" ? "គេហៈ" : x.label }));
+  // Grade 10: one Khmer score out of 150, and no health subject
+  const G10_MAX = { moral: 38, history: 37, geography: 38, math: 150, chemistry: 37, biology: 38, earth: 25, english: 100, home_econ: 37 };
+  const G10_SUBJECTS = [
+    { key: "khmer", label: "ភាសាខ្មែរ", max: 150 },
+    ...G9_SUBJECTS.filter(x => !["kh_essay", "kh_read", "health"].includes(x.key))
+      .map(x => ({ ...x, max: G10_MAX[x.key] ?? SCORE_SUBJECTS.find(y => y.key === x.key).max }))
+  ];
+  // Grades 11 and 12, science track (from the school's 12 C workbook)
+  const SCI_MAX = { math: 125, physics: 75, chemistry: 75, biology: 75 };
+  const SCI_SUBJECTS = [
+    { key: "khmer", label: "ភាសាខ្មែរ", max: 75 },
+    ...["moral", "history", "geography", "math", "physics", "chemistry", "biology", "earth", "english", "sport", "life_skill"]
+      .map(key => ({ ...SCORE_SUBJECTS.find(x => x.key === key), max: SCI_MAX[key] ?? 50 }))
+  ];
+  // Grades 11 and 12, social track (same subjects as science, different maximum scores)
+  const SOC_MAX = { khmer: 125, moral: 75, history: 75, geography: 75, math: 75 };
+  const SOC_SUBJECTS = SCI_SUBJECTS.map(x => ({ ...x, max: SOC_MAX[x.key] ?? 50 }));
+  // Which workbook layout a class uses: 9, 10, 12 (science) or 13 (social) for grades 11 and 12, or 0 (standard)
+  const gradeOf = c => {
+    if (hasTracks(c)) return c.track === "science" ? 12 : c.track === "social" ? 13 : 0;
+    const m = /^\s*(?:ថ្នាក់\s*(?:ទី)?\s*)?(9|៩|10|១០)\s*([A-Z])?\s*$/i.exec(c?.name || "");
+    if (!m) return 0;
+    if (m[1] === "10" || m[1] === "១០") return 10;
+    return m[2] ? 9 : 0;
+  };
+  // Grades 11 and 12 (with or without a letter A to Z) have two tracks, chosen per class from a dropdown
+  const hasTracks = c => /^\s*(?:ថ្នាក់\s*(?:ទី)?\s*)?(?:11|12|១១|១២)\s*[A-Z]?\s*$/i.test(c?.name || "");
+  const TRACKS = { science: "វិទ្យាសាស្ត្រ", social: "សង្គម" };
+  const trackSuffix = c => hasTracks(c) && TRACKS[c.track] ? ` (${TRACKS[c.track]})` : "";
+  const subjects = () => ({ 9: G9_SUBJECTS, 10: G10_SUBJECTS, 12: SCI_SUBJECTS, 13: SOC_SUBJECTS })[gradeOf(curClass())] || SCORE_SUBJECTS;
+  const maxTotal = () => subjects().reduce((sum, x) => sum + x.max, 0);
+  const defaultCoef = () => maxTotal() / 50; // 15.4 for grade 9, 18 otherwise
+  // The class's own មេគុណ if the teacher changed it, otherwise the default
+  const scoreCoef = () => Number(curClass()?.coef) > 0 ? Number(curClass().coef) : defaultCoef();
+  // Per-subject letters. Grade 9 adds Khmer essay + reading together
+  const letterColumns = () => {
+    const cols = subjects().map(x => ({ label: x.label, keys: [x.key], max: x.max }));
+    return gradeOf(curClass()) === 9 ? [{ label: "ខ្មែរ", keys: ["kh_essay", "kh_read"], max: 100 }, ...cols.slice(2)] : cols;
+  };
+  const columnScore = (sc, col) => col.keys.reduce((t, k) => t + (Number(sc[k]) || 0), 0);
+  const letterOf = (v, max) => v < max * 0.5 ? "F" : v < max * 0.6 ? "E" : v < max * 0.7 ? "D" : v < max * 0.8 ? "C" : v < max * 0.9 ? "B" : "A";
 
   const $ = id => document.getElementById(id);
   const today = () => new Date().toISOString().slice(0, 10);
   const uid = () => "cls_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
 
-  let db, state = { classes: [] }, activeId = null, editingStudent = null;
+  let db, state = { classes: [] }, activeId = null, editingStudent = null, scoreMode = false, scoringStudent = null;
 
   function openDB() {
     return new Promise((res, rej) => {
@@ -562,6 +844,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
 
   function renderHome() {
     activeId = null;
+    scoreMode = false;
     syncUrlToClass(null);
 
     $("topTitle").textContent = "ប្រព័ន្ធស្រង់អវត្តមាន — ថ្នាក់រៀន";
@@ -673,12 +956,13 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     $("lockClassBtn").hidden = false;
     $("msg").textContent = "";
     if (!$("date").value) $("date").value = today();
-    renderClass();
+    setScoreMode(false);
   }
 
   function renderClass() {
     const c = curClass();
     if (!c) return renderHome();
+    if (scoreMode) { renderScoreView(); return; }
     for (const id of EXPORT_IDS) $(id).value = c.exportInfo?.[id] ?? $(id).defaultValue; // this class's own values
     const d = $("date").value || today();
     const q = $("search").value.trim().toLowerCase();
@@ -789,7 +1073,6 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     $("toggleAdd").setAttribute("aria-expanded", show);
   };
   $("toggleAdd").onclick = () => {
-    // Mobile: if the open form is scrolled out of view, go to it instead of closing it
     if (!$("addForm").hidden && matchMedia("(max-width:600px)").matches && $("addForm").getBoundingClientRect().bottom <= topBar.offsetHeight) return window.scrollTo(0, 0);
     const show = $("addForm").hidden;
     showAddForm(show);
@@ -798,7 +1081,6 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
   };
   try { showAddForm(!localStorage.getItem("hideAddForm")); } catch {}
 
-  // Keep the sticky attendance header right under the top bar, whatever its height
   const topBar = document.querySelector("#app>.row.card");
   new ResizeObserver(() => {
     if ($("menu").hidden) $("app").style.setProperty("--topbar", topBar.offsetHeight + "px");
@@ -924,6 +1206,817 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
   $("date").onchange = $("search").oninput = renderClass;
   $("classSearch").oninput = renderHome;
 
+  // ---- Score Input & Export ----
+  const scoreMonthVal = () => $("scoreMonth").value || ($("date").value || today()).slice(0, 7);
+  const fmtAvg = v => Number(v || 0).toFixed(2).padStart(5, "0");
+  const gradeLetter = avg => avg >= 45 ? "A" : avg >= 40 ? "B" : avg >= 35 ? "C" : avg >= 30 ? "D" : avg >= 25 ? "E" : "F";
+  const gradeKhmer = avg => avg >= 40 ? "ល្អ" : avg >= 32.5 ? "ល្អបង្គួរ" : avg >= 25 ? "មធ្យម" : "ខ្សោយ";
+
+  function calcStudentScores(s, ym) {
+    const sc = s.scores?.[ym] || {};
+    let total = 0, filled = 0;
+    for (const sub of subjects()) {
+      const v = sc[sub.key];
+      if (v !== undefined && v !== null && v !== "" && !isNaN(Number(v))) {
+        total += Number(v);
+        filled++;
+      }
+    }
+    const avg = total / scoreCoef();
+    const prefix = ym + "-";
+    let p = 0, a = 0;
+    for (const [k, m] of Object.entries(s.marks || {})) {
+      if (k.startsWith(prefix)) {
+        if (m === "P") p++;
+        if (m === "A") a++;
+      }
+    }
+    return { sc, total, filled, avg, grade: gradeLetter(avg), kh: gradeKhmer(avg), p, a, absTotal: p + a };
+  }
+
+  function calcClassScores(list, ym) {
+    const rows = list.map(s => ({ s, ...calcStudentScores(s, ym) }));
+    const avgs = rows.map(r => r.avg);
+    for (const r of rows) {
+      r.rank = 1 + avgs.filter(v => v > r.avg).length;
+    }
+    return rows;
+  }
+
+  function parseScoreInput(raw, max) {
+    const t = String(raw ?? "").trim();
+    if (t === "") return { ok: true, empty: true, value: null };
+    const n = Number(t);
+    if (!Number.isFinite(n) || n < 0 || n > max) return { ok: false, error: `ពិន្ទុត្រូវនៅចន្លោះ 0 ដល់ ${max}` };
+    return { ok: true, empty: false, value: Math.round(n * 100) / 100 };
+  }
+
+  function setScoreMode(on) {
+    scoreMode = !!on;
+    $("stats").hidden = scoreMode;
+    $("attCard").hidden = scoreMode;
+    $("scoreView").hidden = !scoreMode;
+    if (scoreMode) {
+      if (!$("scoreMonth").value) $("scoreMonth").value = ($("date").value || today()).slice(0, 7);
+      renderScoreView();
+    } else {
+      renderClass();
+    }
+  }
+
+  function fillSubjects(sel, withAll) {
+    const sig = String(gradeOf(curClass()));
+    if (sel.dataset.sig === sig) return;
+    const keep = sel.value;
+    sel.textContent = "";
+    if (withAll) sel.add(new Option("ទាំងអស់ (សង្ខេប)", ""));
+    for (const sub of subjects()) sel.add(new Option(`${sub.label} (${sub.max})`, sub.key));
+    sel.value = keep;
+    if (sel.selectedIndex < 0) sel.selectedIndex = 0;
+    sel.dataset.sig = sig;
+  }
+  const initScoreSelect = () => fillSubjects($("scoreSubject"), true);
+
+  function renderScoreView() {
+    const c = curClass(); if (!c) return renderHome();
+    initScoreSelect();
+    $("scoreTrack").hidden = !hasTracks(c);
+    $("scoreTrack").value = c.track || "";
+    const ym = scoreMonthVal();
+    const subKey = $("scoreSubject").value;
+    const sub = subjects().find(x => x.key === subKey) || null;
+    const q = $("scoreSearch").value.trim().toLowerCase();
+    const list = c.students || [];
+    const results = calcClassScores(list, ym);
+
+    let pass = 0, fail = 0;
+    for (const r of results) {
+      if (r.avg >= 25) pass++;
+      else fail++;
+    }
+    $("scoreStats").innerHTML = [
+      ["សិស្សសរុប", list.length, ""],
+      ["ជាប់ (≥25)", pass, "p"],
+      ["ធ្លាក់ (<25)", fail, "a"],
+      ["មេគុណ", `<input id="coefInput" type="number" inputmode="decimal" min="0.1" step="any" value="${scoreCoef()}" aria-label="មេគុណ">`, ""]
+    ].map(([l, v, cl]) => `<div class="stat"><span class="mut">${l}</span><b style="color:var(--${cl || "ink"})">${v}</b></div>`).join("");
+    $("coefInput").onchange = async e => {
+      const v = Number(e.target.value);
+      if (v > 0 && v !== defaultCoef()) c.coef = v; else delete c.coef;
+      await save();
+      renderScoreView();
+    };
+
+    const wrap = $("scoreRows");
+    wrap.textContent = "";
+    const filtered = results.filter(r => !q || (r.s.name || "").toLowerCase().includes(q) || (r.s.id || "").toLowerCase().includes(q));
+    if (!filtered.length) {
+      wrap.innerHTML = `<p class="mut" style="text-align:center;padding:16px 0">${list.length ? "រកមិនឃើញសិស្សដែលស្វែងរក។" : "មិនទាន់មានសិស្សនៅក្នុងថ្នាក់នេះទេ។"}</p>`;
+      return;
+    }
+
+    filtered.forEach((r, idx) => {
+      const s = r.s;
+      const div = document.createElement("div");
+      div.className = "score-row";
+
+      const rightHtml = sub
+        ? `<div class="score-input-wrap"><input class="score-input" type="number" step="any" min="0" max="${sub.max}" inputmode="decimal" value="${esc(r.sc[sub.key] ?? "")}" placeholder="—" aria-label="${esc(s.name)} ${esc(sub.label)}"><span class="score-max">/${sub.max}</span></div>`
+        : `<div class="score-summary">
+            <span class="score-chip" title="សរុប"><span class="mut">សរុប</span><b>${Number.isInteger(r.total) ? r.total : r.total.toFixed(1)}</b></span>
+            <span class="score-chip" title="ម.ភាគ"><span class="mut">ម.ភាគ</span><b>${fmtAvg(r.avg)}</b></span>
+            <span class="score-chip" title="ចំ.ថ្នាក់"><span class="mut">#</span><b>${r.rank}</b></span>
+            <span class="grade-badge grade-${r.grade}" title="${esc(r.kh)}">${r.grade}</span>
+          </div>`;
+
+      div.innerHTML = `<div class="avatar" title="Student ID">${esc(s.id || "–")}</div>`
+        + `<div><div class="sname">${esc(s.name)}</div><div class="score-sub">${esc(s.sex || "")}${s.sex ? " · " : ""}${sub ? `ម.ភាគ ${fmtAvg(r.avg)} · ${r.grade}` : `${r.filled}/${subjects().length} មុខវិជ្ជា · ច្ប ${r.p} អ.ច្ប ${r.a}`}</div></div>`
+        + rightHtml
+        + `<button class="edit-btn" type="button" aria-label="Input all scores" title="បញ្ចូលគ្រប់មុខវិជ្ជា">${PEN_SVG}</button>`;
+
+      if (sub) {
+        const inp = div.querySelector(".score-input");
+        const meta = div.querySelector(".score-sub");
+        inp.oninput = async () => {
+          const parsed = parseScoreInput(inp.value, sub.max);
+          if (!parsed.ok) {
+            inp.setAttribute("aria-invalid", "true");
+            $("scoreMsg").textContent = parsed.error;
+            return;
+          }
+          inp.removeAttribute("aria-invalid");
+          $("scoreMsg").textContent = "";
+          s.scores = s.scores || {};
+          s.scores[ym] = s.scores[ym] || {};
+          if (parsed.empty) delete s.scores[ym][sub.key];
+          else s.scores[ym][sub.key] = parsed.value;
+          const updated = calcStudentScores(s, ym);
+          meta.textContent = `${s.sex || ""}${s.sex ? " · " : ""}ម.ភាគ ${fmtAvg(updated.avg)} · ${updated.grade}`;
+          await save();
+          const allRes = calcClassScores(list, ym);
+          const pCnt = allRes.filter(x => x.avg >= 25).length;
+          $("scoreStats").children[1].querySelector("b").textContent = pCnt;
+          $("scoreStats").children[2].querySelector("b").textContent = list.length - pCnt;
+        };
+        inp.onkeydown = e => {
+          if (e.key === "Enter" || e.key === "ArrowDown") {
+            e.preventDefault();
+            const inputs = [...wrap.querySelectorAll(".score-input")];
+            inputs[idx + 1]?.focus();
+            inputs[idx + 1]?.select();
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            const inputs = [...wrap.querySelectorAll(".score-input")];
+            inputs[idx - 1]?.focus();
+            inputs[idx - 1]?.select();
+          }
+        };
+      }
+
+      div.querySelector(".edit-btn").onclick = () => openScoreDialog(s);
+      wrap.append(div);
+    });
+  }
+
+  function updateScoreDlgLive() {
+    let total = 0, filled = 0;
+    for (const inp of $("scoreDlgGrid").querySelectorAll("input")) {
+      const sub = subjects().find(x => x.key === inp.dataset.key);
+      if (!sub) continue;
+      const p = parseScoreInput(inp.value, sub.max);
+      if (!p.ok) inp.setAttribute("aria-invalid", "true");
+      else {
+        inp.removeAttribute("aria-invalid");
+        if (!p.empty) { total += p.value; filled++; }
+      }
+    }
+    const avg = total / scoreCoef();
+    const gr = gradeLetter(avg);
+    const kh = gradeKhmer(avg);
+    $("scoreDlgLive").innerHTML =
+      `<span class="score-chip"><span class="mut">សរុប</span><b>${Number.isInteger(total) ? total : total.toFixed(1)}/${maxTotal()}</b></span>`
+      + `<span class="score-chip"><span class="mut">ម.ភាគ</span><b>${fmtAvg(avg)}</b></span>`
+      + `<span class="grade-badge grade-${gr}">${gr} · ${kh}</span>`;
+  }
+
+  function openScoreDialog(s) {
+    const c = curClass(); if (!c || !s) return;
+    scoringStudent = s;
+    const ym = scoreMonthVal();
+    const list = c.students || [];
+    const idx = list.indexOf(s);
+    const sc = s.scores?.[ym] || {};
+
+    $("scoreDlgTitle").textContent = `${s.name}`;
+    $("scoreDlgMeta").textContent = `${s.id ? "#" + s.id + " · " : ""}${s.sex || ""}${s.sex ? " · " : ""}${ym}`;
+    $("scoreDlgErr").textContent = "";
+    $("scorePrevBtn").disabled = idx <= 0;
+    $("scoreNextBtn").disabled = idx < 0 || idx >= list.length - 1;
+
+    const grid = $("scoreDlgGrid");
+    grid.textContent = "";
+    for (const sub of subjects()) {
+      const field = document.createElement("div");
+      field.className = "score-field";
+      const val = sc[sub.key] ?? "";
+      field.innerHTML = `<label for="sc_${sub.key}"><span>${esc(sub.label)}</span><span>/${sub.max}</span></label>`
+        + `<input id="sc_${sub.key}" data-key="${sub.key}" type="number" step="any" min="0" max="${sub.max}" inputmode="decimal" value="${esc(val)}" placeholder="—">`;
+      field.querySelector("input").oninput = () => {
+        $("scoreDlgErr").textContent = "";
+        updateScoreDlgLive();
+      };
+      grid.append(field);
+    }
+    updateScoreDlgLive();
+    if (!$("scoreDlg").open) $("scoreDlg").showModal();
+    grid.querySelector("input")?.focus();
+  }
+
+  async function saveScoreDlgInputs() {
+    if (!scoringStudent) return false;
+    const ym = scoreMonthVal();
+    const shownKeys = new Set(subjects().map(x => x.key));
+    const next = Object.fromEntries(Object.entries(scoringStudent.scores?.[ym] || {}).filter(([k]) => !shownKeys.has(k)));
+    for (const inp of $("scoreDlgGrid").querySelectorAll("input")) {
+      const sub = subjects().find(x => x.key === inp.dataset.key);
+      if (!sub) continue;
+      const p = parseScoreInput(inp.value, sub.max);
+      if (!p.ok) {
+        inp.setAttribute("aria-invalid", "true");
+        $("scoreDlgErr").textContent = `${sub.label}: ${p.error}`;
+        inp.focus();
+        return false;
+      }
+      if (!p.empty) next[sub.key] = p.value;
+    }
+    scoringStudent.scores = scoringStudent.scores || {};
+    if (Object.keys(next).length) scoringStudent.scores[ym] = next;
+    else delete scoringStudent.scores[ym];
+    await save();
+    return true;
+  }
+
+  function exportScoreExcel(month) {
+    const c = curClass(); if (!c) return;
+    if (typeof XLSX === "undefined") { $("scoreMsg").textContent = "SheetJS not loaded; .xlsx export requires network or inline bundle."; return; }
+    const list = c.students || [];
+    const ym = month || scoreMonthVal();
+    const [yrStr, mmStr] = ym.split("-");
+    const khMonth = KHMER_MONTHS[Math.max(0, Math.min(11, parseInt(mmStr, 10) - 1))];
+    const school = $("exportSchool").value.trim() || "វិទ្យាល័យ ហ៊ុន សែន មិត្តភាព";
+    const acadYear = $("exportYear").value.trim() || "២០២៦-២០២៧";
+    const place = $("exportPlace").value.trim() || "ក្រុងព្រះសីហនុ";
+    const signer = $("exportSigner").value.trim() || "ពីន គុយ";
+    const computed = calcClassScores(list, ym);
+    if (gradeOf(c)) return exportGradeExcel(c, computed, { school, acadYear, place, signer, khMonth, year: yrStr, ym });
+
+    const row = () => Array(28).fill(null);
+    const r1 = row(); r1[9] = "ព្រះរាជាណាចក្រកម្ពុជា";
+    const r2 = row(); r2[0] = "មន្ទីរអប់រំ យុវជន និងកីឡា"; r2[9] = "ជាតិ សាសនា ព្រះមហាក្សត្រ";
+    const r3 = row(); r3[0] = school; r3[8] = "មធ្យមភាគប្រចាំខែ"; r3[15] = khMonth; r3[24] = "មេគុណ"; r3[26] = scoreCoef();
+    const r4 = row(); r4[0] = `លទ្ធផលសិក្សា ថ្នាក់ទី ${c.name || ""}${trackSuffix(c)} ឆ្នាំសិក្សា ${acadYear}`;
+
+    const r5 = row();
+    r5[0] = "No"; r5[1] = "គោត្តនាមនិងនាម"; r5[2] = "ភេទ";
+    subjects().forEach((sub, i) => { r5[3 + i] = sub.label; });
+    r5[20] = "សរុប"; r5[21] = "ម.ភាគ"; r5[22] = "ចំ.ថ្នាក់";
+    r5[23] = "ច្ប"; r5[24] = "អ.ច្ប"; r5[25] = "សរុប"; r5[26] = "និទ្ទេស";
+
+    const r6 = row();
+    subjects().forEach((sub, i) => { r6[3 + i] = sub.max; });
+    r6[20] = maxTotal();
+
+    const aoa = [r1, r2, r3, r4, r5, r6];
+    let femaleCount = 0;
+    const grades = { A: [0, 0], B: [0, 0], C: [0, 0], D: [0, 0], E: [0, 0], F: [0, 0] };
+    const khGrades = { "ល្អ": [0, 0], "ល្អបង្គួរ": [0, 0], "មធ្យម": [0, 0], "ខ្សោយ": [0, 0] };
+
+    computed.forEach((r, i) => {
+      const dr = row();
+      const isF = r.s.sex === "ស";
+      if (isF) femaleCount++;
+      dr[0] = i + 1;
+      dr[1] = r.s.name || "";
+      dr[2] = r.s.sex || "";
+      subjects().forEach((sub, si) => {
+        const v = r.sc[sub.key];
+        dr[3 + si] = (v !== undefined && v !== null && v !== "") ? Number(v) : null;
+      });
+      dr[20] = Number(r.total.toFixed(2));
+      dr[21] = Number(r.avg.toFixed(2));
+      dr[22] = r.rank;
+      dr[23] = r.p;
+      dr[24] = r.a;
+      dr[25] = r.absTotal;
+      dr[26] = r.grade;
+      dr[27] = r.kh;
+      grades[r.grade][0]++; if (isF) grades[r.grade][1]++;
+      khGrades[r.kh][0]++; if (isF) khGrades[r.kh][1]++;
+      aoa.push(dr);
+    });
+
+    const dataStart = 7;
+    const dataEnd = dataStart + list.length - 1;
+    const passTot = grades.A[0] + grades.B[0] + grades.C[0] + grades.D[0] + grades.E[0];
+    const passF = grades.A[1] + grades.B[1] + grades.C[1] + grades.D[1] + grades.E[1];
+
+    const rs1 = row();
+    rs1[0] = "សរុប"; rs1[1] = `${list.length} នាក់`;
+    rs1[2] = "ជាប់"; rs1[4] = "ធ្លាក់";
+    rs1[6] = "A"; rs1[8] = "B"; rs1[10] = "C"; rs1[12] = "D"; rs1[14] = "E"; rs1[16] = "F";
+    rs1[20] = "ល្អ"; rs1[22] = "ល្អបង្គួរ"; rs1[24] = "មធ្យម"; rs1[26] = "ខ្សោយ";
+    aoa.push(rs1);
+
+    const rs2 = row();
+    rs2[0] = "ស្រី"; rs2[1] = `${femaleCount} នាក់`;
+    for (const cIdx of [2, 4, 6, 8, 10, 12, 14, 16, 20, 22, 24, 26]) {
+      rs2[cIdx] = "សរុប"; rs2[cIdx + 1] = "ស្រី";
+    }
+    aoa.push(rs2);
+
+    const rs3 = row();
+    rs3[2] = passTot; rs3[3] = passF;
+    rs3[4] = list.length - passTot; rs3[5] = femaleCount - passF;
+    rs3[6] = grades.A[0]; rs3[7] = grades.A[1];
+    rs3[8] = grades.B[0]; rs3[9] = grades.B[1];
+    rs3[10] = grades.C[0]; rs3[11] = grades.C[1];
+    rs3[12] = grades.D[0]; rs3[13] = grades.D[1];
+    rs3[14] = grades.E[0]; rs3[15] = grades.E[1];
+    rs3[16] = grades.F[0]; rs3[17] = grades.F[1];
+    rs3[20] = khGrades["ល្អ"][0]; rs3[21] = khGrades["ល្អ"][1];
+    rs3[22] = khGrades["ល្អបង្គួរ"][0]; rs3[23] = khGrades["ល្អបង្គួរ"][1];
+    rs3[24] = khGrades["មធ្យម"][0]; rs3[25] = khGrades["មធ្យម"][1];
+    rs3[26] = khGrades["ខ្សោយ"][0]; rs3[27] = khGrades["ខ្សោយ"][1];
+    aoa.push(rs3);
+
+    const rf1 = row(); rf1[14] = `${place} ថ្ងៃទី      ខែ ${khMonth} ឆ្នាំ ${yrStr}`; aoa.push(rf1);
+    const rf2 = row(); rf2[0] = "បានឃើញ និងឯកភាព"; rf2[14] = "គ្រូទទួលបន្ទុកថ្នាក់"; aoa.push(rf2);
+    const rf3 = row(); rf3[0] = "នាយក"; aoa.push(rf3);
+    aoa.push(row(), row());
+    const rf4 = row(); rf4[22] = signer; aoa.push(rf4);
+
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws["AA3"] = scoreCoef() === defaultCoef() ? { t: "n", f: "U6/50", v: defaultCoef() } : { t: "n", v: scoreCoef() };
+    ws["U6"] = { t: "n", f: "SUM(D6:T6)", v: maxTotal() };
+
+    if (list.length > 0) {
+      for (let r = dataStart; r <= dataEnd; r++) {
+        const cr = computed[r - dataStart];
+        ws[`U${r}`] = { t: "n", f: `SUM(D${r}:T${r})`, v: Number(cr.total.toFixed(2)) };
+        ws[`V${r}`] = { t: "n", f: `U${r}/$AA$3`, v: Number(cr.avg.toFixed(2)), z: "00.00" };
+        ws[`W${r}`] = { t: "n", f: `RANK(V${r},$V$${dataStart}:$V$${dataEnd})`, v: cr.rank };
+        ws[`Z${r}`] = { t: "n", f: `SUM(X${r}:Y${r})`, v: cr.absTotal };
+        ws[`AA${r}`] = { t: "s", f: `IF(V${r}>=45,"A",IF(V${r}>=40,"B",IF(V${r}>=35,"C",IF(V${r}>=30,"D",IF(V${r}>=25,"E",IF(V${r}>=0,"F"))))))`, v: cr.grade };
+        ws[`AB${r}`] = { t: "s", f: `IF(V${r}>=40,"ល្អ",IF(V${r}>=32.5,"ល្អបង្គួរ",IF(V${r}>=25,"មធ្យម",IF(V${r}>=0,"ខ្សោយ"))))`, v: cr.kh };
+      }
+      const sr = dataEnd + 1;
+      ws[`B${sr}`] = { t: "n", f: `COUNTA(B${dataStart}:B${dataEnd})`, v: list.length, z: '00 "នាក់"' };
+      ws[`B${sr + 1}`] = { t: "n", f: `COUNTIFS(C${dataStart}:C${dataEnd},"ស")`, v: femaleCount, z: '00 "នាក់"' };
+      const r3i = sr + 2;
+      ws[`C${r3i}`] = { t: "n", f: `G${r3i}+I${r3i}+K${r3i}+M${r3i}+O${r3i}`, v: passTot, z: "00" };
+      ws[`D${r3i}`] = { t: "n", f: `H${r3i}+J${r3i}+L${r3i}+N${r3i}+P${r3i}`, v: passF, z: "00" };
+      ws[`E${r3i}`] = { t: "n", f: `B${sr}-C${r3i}`, v: list.length - passTot, z: "00" };
+      ws[`F${r3i}`] = { t: "n", f: `B${sr + 1}-D${r3i}`, v: femaleCount - passF, z: "00" };
+      [["G", "H", "A"], ["I", "J", "B"], ["K", "L", "C"], ["M", "N", "D"], ["O", "P", "E"], ["Q", "R", "F"]].forEach(([tc, fc, g]) => {
+        ws[`${tc}${r3i}`] = { t: "n", f: `COUNTIFS($AA$${dataStart}:$AA$${dataEnd},"${g}")`, v: grades[g][0], z: "00" };
+        ws[`${fc}${r3i}`] = { t: "n", f: `COUNTIFS($AA$${dataStart}:$AA$${dataEnd},"${g}",$C$${dataStart}:$C$${dataEnd},"ស")`, v: grades[g][1], z: "00" };
+      });
+      [["U", "V", "ល្អ"], ["W", "X", "ល្អបង្គួរ"], ["Y", "Z", "មធ្យម"], ["AA", "AB", "ខ្សោយ"]].forEach(([tc, fc, g]) => {
+        ws[`${tc}${r3i}`] = { t: "n", f: `COUNTIFS($AB$${dataStart}:$AB$${dataEnd},"${g}")`, v: khGrades[g][0], z: "00" };
+        ws[`${fc}${r3i}`] = { t: "n", f: `COUNTIFS($AB$${dataStart}:$AB$${dataEnd},"${g}",$C$${dataStart}:$C$${dataEnd},"ស")`, v: khGrades[g][1], z: "00" };
+      });
+    }
+
+    const rSum = aoa.length - 9;
+    ws["!merges"] = [
+      { s: { r: 0, c: 9 }, e: { r: 0, c: 26 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 7 } },
+      { s: { r: 1, c: 9 }, e: { r: 1, c: 26 } },
+      { s: { r: 2, c: 0 }, e: { r: 2, c: 3 } },
+      { s: { r: 2, c: 8 }, e: { r: 2, c: 14 } },
+      { s: { r: 3, c: 0 }, e: { r: 3, c: 27 } },
+      { s: { r: 4, c: 0 }, e: { r: 5, c: 0 } },
+      { s: { r: 4, c: 1 }, e: { r: 5, c: 1 } },
+      { s: { r: 4, c: 2 }, e: { r: 5, c: 2 } },
+      { s: { r: 4, c: 21 }, e: { r: 5, c: 21 } },
+      { s: { r: 4, c: 22 }, e: { r: 5, c: 22 } },
+      { s: { r: 4, c: 23 }, e: { r: 5, c: 23 } },
+      { s: { r: 4, c: 24 }, e: { r: 5, c: 24 } },
+      { s: { r: 4, c: 25 }, e: { r: 5, c: 25 } },
+      { s: { r: 4, c: 26 }, e: { r: 5, c: 27 } },
+      { s: { r: rSum, c: 2 }, e: { r: rSum, c: 3 } },
+      { s: { r: rSum, c: 4 }, e: { r: rSum, c: 5 } },
+      { s: { r: rSum, c: 6 }, e: { r: rSum, c: 7 } },
+      { s: { r: rSum, c: 8 }, e: { r: rSum, c: 9 } },
+      { s: { r: rSum, c: 10 }, e: { r: rSum, c: 11 } },
+      { s: { r: rSum, c: 12 }, e: { r: rSum, c: 13 } },
+      { s: { r: rSum, c: 14 }, e: { r: rSum, c: 15 } },
+      { s: { r: rSum, c: 16 }, e: { r: rSum, c: 17 } },
+      { s: { r: rSum, c: 20 }, e: { r: rSum, c: 21 } },
+      { s: { r: rSum, c: 22 }, e: { r: rSum, c: 23 } },
+      { s: { r: rSum, c: 24 }, e: { r: rSum, c: 25 } },
+      { s: { r: rSum, c: 26 }, e: { r: rSum, c: 27 } },
+      { s: { r: rSum + 3, c: 14 }, e: { r: rSum + 3, c: 26 } },
+      { s: { r: rSum + 4, c: 0 }, e: { r: rSum + 4, c: 4 } },
+      { s: { r: rSum + 4, c: 14 }, e: { r: rSum + 4, c: 26 } },
+      { s: { r: rSum + 5, c: 0 }, e: { r: rSum + 5, c: 4 } }
+    ];
+    ws["!cols"] = [
+      { wch: 5 }, { wch: 22 }, { wch: 5 },
+      ...subjects().map(sub => ({ wch: Math.max(7, sub.label.length + 2) })),
+      { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 5 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 10 }
+    ];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, khMonth);
+    XLSX.writeFile(wb, `${(c.name || "scores").replace(/[^\w-]+/g, "_")}_scores_${ym}.xlsx`);
+    return true;
+  }
+  window.exportScoreExcel = exportScoreExcel;
+
+  // Grades 9 to 12, laid out like the school's workbooks: score list, letter per subject, then A to F counts
+  function exportGradeExcel(c, computed, info) {
+    const subs = subjects(), cols = letterColumns(), n = computed.length;
+    const combined = cols[0].keys.length > 1; // grade 9 Khmer takes two columns: score and letter
+    const T = 3 + subs.length, END = T + 7; // total column and last column
+    const col = i => XLSX.utils.encode_col(i);
+    const ws = {}, merges = [];
+    const addr = (r, i) => XLSX.utils.encode_cell({ r, c: i });
+    // r is zero-based; f is an optional formula, z an optional number format
+    const put = (r, i, v, f, z) => { ws[addr(r, i)] = { t: typeof v === "number" ? "n" : "s", v, ...(f ? { f } : {}), ...(z ? { z } : {}) }; };
+    const merge = (r1, c1, r2, c2) => merges.push({ s: { r: r1, c: c1 }, e: { r: r2, c: c2 } });
+    const letters = ["A", "B", "C", "D", "E", "F"];
+    const female = computed.filter(x => x.s.sex === "ស");
+    const coefRef = `$${col(T + 6)}$3`;
+    const khStart = Math.max(T, 18); // columns C to R hold pass, fail and A to F
+
+    const title = r => {
+      put(r, 9, "ព្រះរាជាណាចក្រកម្ពុជា"); merge(r, 9, r, END - 1);
+      put(r + 1, 0, "មន្ទីរអប់រំ យុវជន និងកីឡាខេត្តព្រះសីហនុ"); merge(r + 1, 0, r + 1, 7);
+      put(r + 1, 9, "ជាតិ សាសនា ព្រះមហាក្សត្រ"); merge(r + 1, 9, r + 1, END - 1);
+      put(r + 2, 0, info.school); merge(r + 2, 0, r + 2, 3);
+      put(r + 2, 8, "មធ្យមភាគប្រចាំខែ"); merge(r + 2, 8, r + 2, 14); put(r + 2, 15, info.khMonth);
+      put(r + 2, T + 4, "មេគុណ");
+      put(r + 2, T + 6, scoreCoef(), r ? coefRef : scoreCoef() === defaultCoef() ? `${col(T)}6/50` : "");
+      put(r + 3, 0, `លទ្ធផលសិក្សា ថ្នាក់ទី ${c.name || ""} ឆ្នាំសិក្សា ${info.acadYear}`); merge(r + 3, 0, r + 3, END);
+    };
+    const tail = (h, colspanGrade) => {
+      ["សរុប", "ម.ភាគ", "ចំ.ថ្នាក់", "ច្ប", "អ.ច្ប", "សរុប", "និទ្ទេស"].forEach((t, i) => {
+        put(h, T + i, t);
+        if (i) merge(h, T + i, h + 1, i === 6 ? END : T + i);
+      });
+    };
+
+    // Block 1: scores (header rows 5 and 6, students from row 7)
+    title(0);
+    ["No", "គោត្តនាមនិងនាម", "ភេទ"].forEach((t, i) => { put(4, i, t); merge(4, i, 5, i); });
+    subs.forEach((sub, i) => { put(4, 3 + i, sub.label); put(5, 3 + i, sub.max); });
+    tail(4);
+    put(5, T, maxTotal(), `SUM(D6:${col(T - 1)}6)`);
+
+    computed.forEach((st, i) => {
+      const r = 6 + i, x = r + 1, av = `${col(T + 1)}${x}`;
+      put(r, 0, i + 1); put(r, 1, st.s.name || ""); put(r, 2, st.s.sex || "");
+      subs.forEach((sub, si) => {
+        const v = st.sc[sub.key];
+        if (v !== undefined && v !== null && v !== "") put(r, 3 + si, Number(v));
+      });
+      put(r, T, Number(st.total.toFixed(2)), `SUM(D${x}:${col(T - 1)}${x})`);
+      put(r, T + 1, Number(st.avg.toFixed(2)), `${col(T)}${x}/${coefRef}`, "00.00");
+      put(r, T + 2, st.rank, `RANK(${av},$${col(T + 1)}$7:$${col(T + 1)}$${6 + n})`);
+      put(r, T + 3, st.p); put(r, T + 4, st.a);
+      put(r, T + 5, st.absTotal, `SUM(${col(T + 3)}${x}:${col(T + 4)}${x})`);
+      put(r, T + 6, st.grade, `IF(${av}>=45,"A",IF(${av}>=40,"B",IF(${av}>=35,"C",IF(${av}>=30,"D",IF(${av}>=25,"E","F")))))`);
+      put(r, T + 7, st.kh, `IF(${av}>=40,"ល្អ",IF(${av}>=32.5,"ល្អបង្គួរ",IF(${av}>=25,"មធ្យម","ខ្សោយ")))`);
+    });
+
+    // Class totals
+    let r = 6 + n;
+    const nameRange = `B7:B${6 + n}`, sexRange1 = `$C$7:$C$${6 + n}`;
+    const count = (i, value, sexOnly) => n ? `COUNTIFS($${col(i)}$7:$${col(i)}$${6 + n},"${value}"${sexOnly ? `,${sexRange1},"ស"` : ""})` : "";
+    put(r, 0, "សរុប"); put(r, 1, n, n ? `COUNTA(${nameRange})` : "", '00 "នាក់"');
+    put(r + 1, 0, "ស្រី"); put(r + 1, 1, female.length, n ? `COUNTIFS(${sexRange1},"ស")` : "", '00 "នាក់"');
+    const groups = [
+      [2, "ជាប់", x => x.grade !== "F"], [4, "ធ្លាក់", x => x.grade === "F"],
+      ...letters.map((g, i) => [6 + i * 2, g, x => x.grade === g, T + 6]),
+      ...["ល្អ", "ល្អបង្គួរ", "មធ្យម", "ខ្សោយ"].map((k, i) => [khStart + i * 2, k, x => x.kh === k, T + 7])
+    ];
+    for (const [i, label, test, source] of groups) {
+      put(r, i, label); merge(r, i, r, i + 1);
+      put(r + 1, i, "សរុប"); put(r + 1, i + 1, "ស្រី");
+      put(r + 2, i, computed.filter(test).length, source ? count(source, label) : "", "00");
+      put(r + 2, i + 1, female.filter(test).length, source ? count(source, label, true) : "", "00");
+    }
+    // Pass = A to E, fail = everyone else
+    const x3 = r + 3;
+    ws[`C${x3}`].f = `G${x3}+I${x3}+K${x3}+M${x3}+O${x3}`;
+    ws[`D${x3}`].f = `H${x3}+J${x3}+L${x3}+N${x3}+P${x3}`;
+    ws[`E${x3}`].f = `B${r + 1}-C${x3}`;
+    ws[`F${x3}`].f = `B${r + 2}-D${x3}`;
+
+    const sign = (row, first) => {
+      put(row, first, "បានឃើញ និងឯកភាព"); put(row, 14, `${info.place} ថ្ងៃទី      ខែ ${info.khMonth} ឆ្នាំ ${info.year}`); merge(row, 14, row, END - 1);
+      put(row + 1, first, "នាយក"); put(row + 1, 14, "គ្រូទទួលបន្ទុកថ្នាក់"); merge(row + 1, 14, row + 1, END - 1);
+      put(row + 4, T + 2, info.signer);
+    };
+    sign(r + 3, 0);
+
+    // Block 2: a letter for every subject
+    r += 10;
+    title(r);
+    const h = r + 4, top = h + 2;
+    const letterCol = i => combined ? (i ? i + 4 : 4) : i + 3;
+    const sourceCol = i => combined ? i + 4 : i + 3; // the same subject in block 1
+    ["No", "គោត្តនាមនិងនាម", "ភេទ"].forEach((t, i) => { put(h, i, t); merge(h, i, h + 1, i); });
+    cols.forEach((item, i) => {
+      if (combined && !i) {
+        put(h, 3, item.label); merge(h, 3, h, 4);
+        put(h + 1, 3, item.max, "D6+E6"); merge(h + 1, 3, h + 1, 4);
+      } else {
+        put(h, letterCol(i), item.label); put(h + 1, letterCol(i), item.max);
+      }
+    });
+    tail(h);
+    put(h + 1, T, maxTotal(), `${col(T)}6`);
+
+    const letterF = (cell, max) => `IF(${cell}<${max}*0.5,"F",IF(${cell}<${max}*0.6,"E",IF(${cell}<${max}*0.7,"D",IF(${cell}<${max}*0.8,"C",IF(${cell}<${max}*0.9,"B","A")))))`;
+    computed.forEach((st, i) => {
+      const row = top + i, x = 7 + i;
+      put(row, 0, i + 1); put(row, 1, st.s.name || "", `B${x}`); put(row, 2, st.s.sex || "", `C${x}`);
+      cols.forEach((item, ci) => {
+        const v = columnScore(st.sc, item), letter = letterOf(v, item.max);
+        if (combined && !ci) {
+          put(row, 3, v, `D${x}+E${x}`);
+          put(row, 4, letter, letterF(`D${row + 1}`, `$D$${h + 2}`));
+        } else {
+          put(row, letterCol(ci), letter, letterF(`${col(sourceCol(ci))}${x}`, `$${col(sourceCol(ci))}$6`));
+        }
+      });
+      for (let k = T; k <= END; k++) {
+        const source = ws[addr(6 + i, k)];
+        put(row, k, source.v, `${col(k)}${x}`, source.z);
+      }
+    });
+
+    // Block 3: how many (all and girls) got each letter in each subject
+    r = top + n + 1;
+    put(r, 4, "និទ្ទេស"); merge(r, 4, r, 5); put(r + 1, 4, "មុខវិជ្ជា"); merge(r + 1, 4, r + 1, 5);
+    letters.forEach((g, i) => {
+      put(r, 6 + i * 2, g); merge(r, 6 + i * 2, r, 7 + i * 2);
+      put(r + 1, 6 + i * 2, "សរុប"); put(r + 1, 7 + i * 2, "ស្រី");
+    });
+    put(r, 1, n); put(r + 1, 1, female.length);
+    r += 2;
+    const sexRange2 = `$C$${top + 1}:$C$${top + n}`;
+    cols.forEach((item, ci) => {
+      put(r, 4, item.label); merge(r, 4, r, 5);
+      const range = `$${col(letterCol(ci))}$${top + 1}:$${col(letterCol(ci))}$${top + n}`;
+      letters.forEach((g, gi) => {
+        const has = x => letterOf(columnScore(x.sc, item), item.max) === g;
+        put(r, 6 + gi * 2, computed.filter(has).length, n ? `COUNTIFS(${range},"${g}")` : "");
+        put(r, 7 + gi * 2, female.filter(has).length, n ? `COUNTIFS(${range},"${g}",${sexRange2},"ស")` : "");
+      });
+      r++;
+    });
+    sign(r + 1, 1);
+
+    ws["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: r + 5, c: Math.max(END, khStart + 7) } });
+    ws["!merges"] = merges;
+    ws["!cols"] = [
+      { wch: 5 }, { wch: 22 }, { wch: 5 },
+      ...subs.map(sub => ({ wch: Math.max(7, sub.label.length + 2) })),
+      { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 5 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 10 }
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, info.khMonth);
+    XLSX.writeFile(wb, `${(c.name || "scores").replace(/[^\w-]+/g, "_")}_scores_${info.ym}.xlsx`);
+    return true;
+  }
+
+  $("scoreBtn").onclick = () => setScoreMode(true);
+  $("scoreBackBtn").onclick = () => setScoreMode(false);
+  $("scoreMonth").onchange = () => { $("scoreMsg").textContent = ""; renderScoreView(); };
+  $("scoreSubject").onchange = () => { $("scoreMsg").textContent = ""; renderScoreView(); };
+  $("scoreTrack").onchange = async () => {
+    const c = curClass(); if (!c) return;
+    c.track = $("scoreTrack").value;
+    await save();
+    renderScoreView();
+  };
+  $("scoreSearch").oninput = () => renderScoreView();
+  $("scoreExportBtn").onclick = () => openScorePreview();
+  $("scoreCancelBtn").onclick = () => { scoringStudent = null; $("scoreDlg").close(); };
+  $("scoreForm").onsubmit = async e => {
+    e.preventDefault();
+    if (!await saveScoreDlgInputs()) return;
+    scoringStudent = null;
+    $("scoreDlg").close();
+    renderScoreView();
+  };
+  $("scorePrevBtn").onclick = async () => {
+    const c = curClass(); if (!c || !scoringStudent) return;
+    if (!await saveScoreDlgInputs()) return;
+    const list = c.students || [];
+    const idx = list.indexOf(scoringStudent);
+    if (idx > 0) openScoreDialog(list[idx - 1]);
+  };
+  $("scoreNextBtn").onclick = async () => {
+    const c = curClass(); if (!c || !scoringStudent) return;
+    if (!await saveScoreDlgInputs()) return;
+    const list = c.students || [];
+    const idx = list.indexOf(scoringStudent);
+    if (idx >= 0 && idx < list.length - 1) openScoreDialog(list[idx + 1]);
+  };
+
+  // ---- AI Photo Score Scanner (via Google Apps Script CLOUD_URL) ----
+  let scanImgBase64 = "", scanImgMime = "image/jpeg", scanParsedRows = [];
+
+  const initScanSubject = () => fillSubjects($("scanSubject"), false);
+
+  $("scoreScanBtn").onclick = () => {
+    const c = curClass(); if (!c) return;
+    initScanSubject();
+    const ym = scoreMonthVal();
+    $("scanMeta").textContent = `${c.name} · ${ym}`;
+    $("scanSubject").value = $("scoreSubject").value || subjects()[0].key;
+    $("scanStatus").textContent = "";
+    $("scanErr").textContent = "";
+    $("scanResults").hidden = true;
+    $("scanApplyBtn").hidden = true;
+    $("scanRunBtn").disabled = !scanImgBase64;
+    $("scanDlg").showModal();
+  };
+
+  $("scanCancelBtn").onclick = () => $("scanDlg").close();
+  $("scanCamBtn").onclick = () => {
+  $("scanFile").setAttribute("capture", "environment");
+  $("scanFile").click();
+};
+$("scanPickBtn").onclick = () => {
+  $("scanFile").removeAttribute("capture");
+  $("scanFile").click();
+};
+
+  $("scanFile").onchange = () => {
+    const f = $("scanFile").files[0];
+    $("scanFile").value = "";
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 1280;
+        let w = img.width, h = img.height;
+        if (w > MAX || h > MAX) {
+          const ratio = Math.min(MAX / w, MAX / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+        scanImgMime = "image/jpeg";
+        scanImgBase64 = dataUrl.split(",")[1] || "";
+        $("scanPreview").src = dataUrl;
+        $("scanPreview").style.display = "inline-block";
+        $("scanRunBtn").disabled = false;
+        $("scanRemoveBtn").hidden = false;
+        clearScanResults();
+        $("scanStatus").textContent = `បានជ្រើសរូបភាព: ${f.name} (បង្រួមរួចរាល់)`;
+        $("scanErr").textContent = "";
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(f);
+  };
+
+  function clearScanResults() {
+    scanParsedRows = [];
+    $("scanResultsBody").textContent = "";
+    $("scanResults").hidden = true;
+    $("scanApplyBtn").hidden = true;
+  }
+
+  $("scanRemoveBtn").onclick = () => {
+    scanImgBase64 = "";
+    $("scanPreview").removeAttribute("src");
+    $("scanPreview").style.display = "none";
+    $("scanRemoveBtn").hidden = true;
+    $("scanRunBtn").disabled = true;
+    $("scanStatus").textContent = "";
+    $("scanErr").textContent = "";
+    clearScanResults();
+  };
+
+  $("scanRunBtn").onclick = async () => {
+    if (!scanImgBase64) { $("scanErr").textContent = "សូមជ្រើសរូបភាពជាមុន។"; return; }
+    const subKey = $("scanSubject").value;
+    const sub = subjects().find(x => x.key === subKey);
+    const locked = [$("scanRemoveBtn"), $("scanCamBtn"), $("scanPickBtn")]; // no photo changes while scanning
+    locked.forEach(b => b.disabled = true);
+    $("scanRunBtn").disabled = true;
+    $("scanErr").textContent = "";
+    $("scanStatus").textContent = "AI កំពុងអានរូបភាព និងទាញយកពិន្ទុ"; // the dots are animated in CSS
+    $("scanStatus").classList.add("busy");
+    $("scanRunBtn").classList.add("working");
+
+    const prompt = `This is a photo of a student roster/score sheet (often in two columns, left 1-40 and right 41-80, with Khmer names and handwritten numeric scores in the score column on the right of each side).
+Extract EVERY student row that has a score (or 0 if marked 0).
+Return ONLY valid JSON array, no markdown fences, in this exact format:
+[{"no": 1, "name": "student name", "score": 38}, ...]
+Use numeric values for "no" and "score". If a score cell is empty, omit that row or set score to null.`;
+
+    try {
+      const res = await fetch(CLOUD_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          key: CLOUD_KEY,
+          action: "scan",
+          prompt,
+          mime: scanImgMime,
+          data: scanImgBase64
+        })
+      });
+      const out = await res.json();
+      if (!out.ok) throw new Error(out.error || "Scan failed");
+      const parsed = JSON.parse(out.text || "[]");
+      if (!Array.isArray(parsed)) throw new Error("AI did not return a JSON array");
+
+      const c = curClass();
+      const list = c.students || [];
+      scanParsedRows = parsed.map(item => {
+        const noStr = String(item.no ?? "").trim();
+        const nameStr = String(item.name ?? "").trim();
+        let student = list.find(s => String(s.id || "").trim() === noStr)
+                   || list[Number(noStr) - 1]
+                   || list.find(s => nameStr && (s.name || "").includes(nameStr));
+        return {
+          no: item.no,
+          ocrName: nameStr,
+          student,
+          score: item.score !== null && item.score !== undefined && item.score !== "" ? Number(item.score) : ""
+        };
+      });
+
+      const tbody = $("scanResultsBody");
+      tbody.textContent = "";
+      scanParsedRows.forEach((r, idx) => {
+        const tr = document.createElement("tr");
+        const matchedName = r.student ? esc(r.student.name) : `<span class="scan-warn">រកមិនឃើញ: ${esc(r.ocrName)}</span>`;
+        tr.innerHTML = `<td>${esc(r.no)}</td><td>${matchedName}</td>`
+          + `<td><input type="number" step="any" min="0" max="${sub.max}" data-idx="${idx}" value="${esc(r.score)}"></td>`;
+        tbody.append(tr);
+      });
+      $("scanResults").hidden = false;
+      $("scanApplyBtn").hidden = false;
+      updateScanApplyText();
+    } catch (e) {
+      $("scanErr").textContent = "កំហុស: " + e.message;
+      $("scanStatus").textContent = "";
+    }
+    $("scanStatus").classList.remove("busy");
+    $("scanRunBtn").classList.remove("working");
+    locked.forEach(b => b.disabled = false);
+    $("scanRunBtn").disabled = false;
+  };
+
+  function updateScanApplyText() {
+    const sub = subjects().find(x => x.key === $("scanSubject").value);
+    const text = `បញ្ចូលពិន្ទុ ${sub ? sub.label : ""}`.trim();
+    $("scanApplyBtn").textContent = text;
+    if (!$("scanResults").hidden) {
+      $("scanStatus").textContent = `ស្កេនបាន ${scanParsedRows.length} នាក់។ សូមពិនិត្យមុនពេលចុច "${text}"។`;
+    }
+  }
+  $("scanSubject").addEventListener("change", updateScanApplyText);
+
+  $("scanApplyBtn").onclick = async () => {
+    const c = curClass(); if (!c) return;
+    const ym = scoreMonthVal();
+    const subKey = $("scanSubject").value;
+    const sub = subjects().find(x => x.key === subKey);
+    let applied = 0;
+
+    $("scanResultsBody").querySelectorAll("input").forEach(inp => {
+      const idx = Number(inp.dataset.idx);
+      const r = scanParsedRows[idx];
+      if (!r || !r.student) return;
+      const p = parseScoreInput(inp.value, sub.max);
+      if (!p.ok || p.empty) return;
+      r.student.scores = r.student.scores || {};
+      r.student.scores[ym] = r.student.scores[ym] || {};
+      r.student.scores[ym][subKey] = p.value;
+      applied++;
+    });
+
+    await save();
+    $("scanDlg").close();
+    $("scoreSubject").value = subKey;
+    renderScoreView();
+    $("scoreMsg").textContent = `បានបញ្ចូលពិន្ទុ ${sub.label} ចំនួន ${applied} នាក់ដោយជោគជ័យ។`;
+  };
+
   // Excel import / template / export
   $("importBtn").onclick = () => $("file").click();
   $("file").onchange = async () => {
@@ -958,7 +2051,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     XLSX.writeFile(wb, "students-template.xlsx");
   };
 
-  function exportExcelForMonth(mm) {
+  function exportExcelForMonth(mm, year) {
     const c = curClass(); if (!c) return false;
     if (typeof XLSX === "undefined") { $("msg").textContent = "SheetJS not loaded; .xlsx export requires network or inline bundle."; return false; }
     const list = c.students || [];
@@ -969,7 +2062,8 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     const acadYear = $("exportYear").value.trim() || "២០២៦-២០២៧";
     const place = $("exportPlace").value.trim() || "ក្រុងព្រះសីហនុ";
     const signer = $("exportSigner").value.trim() || "ពីន គុយ";
-    const suffix = `-${targetMm}-`;
+    const targetYear = String(year || selDate.slice(0, 4));
+    const prefix = `${targetYear}-${targetMm}-`;
 
     const row = () => Array(37).fill(null);
 
@@ -1005,7 +2099,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
       const marks = s.marks || {};
       const dayMarks = {};
       Object.keys(marks).sort().forEach(k => {
-        if (k.length >= 10 && k.slice(4, 8) === suffix && marks[k]) {
+        if (k.length >= 10 && k.startsWith(prefix) && marks[k]) {
           const d = parseInt(k.slice(8, 10), 10);
           if (d >= 1 && d <= 31) dayMarks[d] = marks[k];
         }
@@ -1028,9 +2122,9 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
       aoa.push(dr);
     });
 
-    const dataStart = 6; // 1-based Excel row
+    const dataStart = 6;
     const dataEnd = dataStart + list.length - 1;
-    const totalRowIdx = aoa.length; // 0-based
+    const totalRowIdx = aoa.length;
 
     const rt = row();
     rt[0] = "សរុប";
@@ -1062,23 +2156,21 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     const rf5 = row(); rf5[31] = signer; aoa.push(rf5);
 
     const ws = XLSX.utils.aoa_to_sheet(aoa);
-
-    // Match merges from Book1q.xlsx (List sheet)
-    const rTotal = totalRowIdx; // 0-based
+    const rTotal = totalRowIdx;
     ws["!merges"] = [
-      { s: { r: 0, c: 21 }, e: { r: 0, c: 36 } }, // V1:AK1
-      { s: { r: 1, c: 0 }, e: { r: 1, c: 10 } },  // A2:K2
-      { s: { r: 1, c: 21 }, e: { r: 1, c: 36 } }, // V2:AK2
-      { s: { r: 2, c: 2 }, e: { r: 2, c: 14 } },  // C3:O3
-      { s: { r: 2, c: 22 }, e: { r: 2, c: 27 } }, // W3:AB3
-      { s: { r: 2, c: 16 }, e: { r: 2, c: 21 } }, // Q3:V3
-      { s: { r: 3, c: 0 }, e: { r: 4, c: 0 } },   // A4:A5
-      { s: { r: 3, c: 1 }, e: { r: 4, c: 1 } },   // B4:B5
-      { s: { r: 3, c: 2 }, e: { r: 4, c: 2 } },   // C4:C5
-      { s: { r: 3, c: 34 }, e: { r: 4, c: 34 } }, // AI4:AI5
-      { s: { r: 3, c: 35 }, e: { r: 4, c: 35 } }, // AJ4:AJ5
-      { s: { r: 3, c: 36 }, e: { r: 4, c: 36 } }, // AK4:AK5
-      { s: { r: rTotal, c: 0 }, e: { r: rTotal, c: 33 } },       // A..AH total label
+      { s: { r: 0, c: 21 }, e: { r: 0, c: 36 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 10 } },
+      { s: { r: 1, c: 21 }, e: { r: 1, c: 36 } },
+      { s: { r: 2, c: 2 }, e: { r: 2, c: 14 } },
+      { s: { r: 2, c: 22 }, e: { r: 2, c: 27 } },
+      { s: { r: 2, c: 16 }, e: { r: 2, c: 21 } },
+      { s: { r: 3, c: 0 }, e: { r: 4, c: 0 } },
+      { s: { r: 3, c: 1 }, e: { r: 4, c: 1 } },
+      { s: { r: 3, c: 2 }, e: { r: 4, c: 2 } },
+      { s: { r: 3, c: 34 }, e: { r: 4, c: 34 } },
+      { s: { r: 3, c: 35 }, e: { r: 4, c: 35 } },
+      { s: { r: 3, c: 36 }, e: { r: 4, c: 36 } },
+      { s: { r: rTotal, c: 0 }, e: { r: rTotal, c: 33 } },
       { s: { r: rTotal + 1, c: 6 }, e: { r: rTotal + 1, c: 7 } },
       { s: { r: rTotal + 1, c: 11 }, e: { r: rTotal + 1, c: 14 } },
       { s: { r: rTotal + 1, c: 15 }, e: { r: rTotal + 1, c: 16 } },
@@ -1091,16 +2183,11 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     ];
 
     ws["!cols"] = [
-      { wch: 5 },  // ល.រ
-      { wch: 24 }, // គោត្តនាម និងនាម
-      { wch: 6 },  // ភេទ
-      ...Array(31).fill({ wch: 4 }), // Days 1..31
-      { wch: 5 },  // P
-      { wch: 5 },  // A
-      { wch: 7 }   // សរុប
+      { wch: 5 }, { wch: 24 }, { wch: 6 },
+      ...Array(31).fill({ wch: 4 }),
+      { wch: 5 }, { wch: 5 }, { wch: 7 }
     ];
 
-    // Add live Excel formulas for P, A, សរុប when students exist
     if (list.length > 0) {
       for (let r = dataStart; r <= dataEnd; r++) {
         ws[`AI${r}`] = { t: "n", f: `COUNTIF(D${r}:AH${r},"P")`, v: aoa[r - 1][34] };
@@ -1111,7 +2198,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
 
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, khMonth);
-    XLSX.writeFile(wb, `${(c.name || "attendance").replace(/[^\w-]+/g, "_")}_${targetMm}.xlsx`);
+    XLSX.writeFile(wb, `${(c.name || "attendance").replace(/[^\w-]+/g, "_")}_${targetYear}-${targetMm}.xlsx`);
     return true;
   }
   window.exportExcelForMonth = exportExcelForMonth;
@@ -1119,12 +2206,253 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
   $("export").onclick = () => openSheetPreview("excel");
   $("exportPdf").onclick = () => openSheetPreview("pdf");
 
+  // Year choices: every year that has data, plus last, this and next year
+  function yearOptions(keys, selected) {
+    const now = Number(today().slice(0, 4));
+    const years = new Set([now - 1, now, now + 1, Number(selected)]);
+    for (const k of keys) if (/^\d{4}-/.test(k)) years.add(Number(k.slice(0, 4)));
+    return [...years].sort((a, b) => a - b)
+      .map(y => `<option value="${y}"${y === Number(selected) ? " selected" : ""}>ឆ្នាំ ${y}</option>`).join("");
+  }
+
+  // Page preview of the monthly score sheet, with the same content as the .xlsx
+  function openScorePreview(ym = scoreMonthVal()) {
+    const c = curClass(); if (!c) return;
+    const list = c.students || [];
+    const [year, mm] = ym.split("-");
+    const khMonth = KHMER_MONTHS[Math.max(0, Math.min(11, parseInt(mm, 10) - 1))];
+    const school = $("exportSchool").value.trim() || "វិទ្យាល័យ ហ៊ុន សែន មិត្តភាព";
+    const acadYear = $("exportYear").value.trim() || "២០២៦-២០២៧";
+    const place = $("exportPlace").value.trim() || "ក្រុងព្រះសីហនុ";
+    const signer = $("exportSigner").value.trim() || "ពីន គុយ";
+    const rows = calcClassScores(list, ym);
+    const female = rows.filter(r => r.s.sex === "ស");
+    const monthOpts = KHMER_MONTHS.map((label, i) => {
+      const v = String(i + 1).padStart(2, "0");
+      return `<button type="button" class="month-opt" role="option" aria-selected="${v === mm}" onclick="changeMonth('${v}')">ខែ ${label}</button>`;
+    }).join("");
+    const yearOpts = yearOptions(list.flatMap(s => Object.keys(s.scores || {})), year);
+    const num = v => Number(v.toFixed(2));
+    const td = (v, cls = "") => `<td class="${cls}">${esc(v)}</td>`;
+
+    const body = rows.map((r, i) => "<tr>"
+      + td(i + 1) + td(r.s.name, "name") + td(r.s.sex)
+      + subjects().map(sub => td(r.sc[sub.key] ?? "")).join("")
+      + td(num(r.total)) + td(fmtAvg(r.avg)) + td(r.rank) + td(r.p) + td(r.a) + td(r.absTotal)
+      + td(r.grade, r.grade === "F" ? "fail" : "") + td(r.kh)
+      + "</tr>").join("") || `<tr><td colspan="28" style="padding:12px">គ្មានទិន្នន័យសិស្ស</td></tr>`;
+
+    const groups = [
+      ["ជាប់", r => r.grade !== "F"], ["ធ្លាក់", r => r.grade === "F"],
+      ...["A", "B", "C", "D", "E", "F"].map(g => [g, r => r.grade === g]),
+      ...["ល្អ", "ល្អបង្គួរ", "មធ្យម", "ខ្សោយ"].map(k => [k, r => r.kh === k])
+    ];
+    const summary = `<table class="summary">
+      <tr>${groups.map(([label]) => `<th colspan="2">${label}</th>`).join("")}</tr>
+      <tr>${groups.map(() => "<th>សរុប</th><th>ស្រី</th>").join("")}</tr>
+      <tr>${groups.map(([, test]) => td(rows.filter(test).length) + td(female.filter(test).length)).join("")}</tr>
+    </table>`;
+
+    const graded = gradeOf(c) > 0;
+    const gradePages = graded ? gradePreview(rows, female, { school, acadYear, place, signer, khMonth, year, name: c.name }) : "";
+
+    const docHtml = `<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(c.name)} - Scores ${ym}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&family=Moul&display=swap">
+<style>
+  @page { size: A4 landscape; margin: 6mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { font-family: "Noto Sans Khmer", "Khmer OS Battambang", Arial, sans-serif; font-size: 8pt; color: #000; margin: 0; background: #e9edf1; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px; background: #f4f6f8; border-bottom: 1px solid #dde3ea; position: sticky; top: 0; }
+  .bar { z-index: 10; }
+  .bar button { font: 600 13px inherit; font-family: inherit; min-height: 40px; padding: 8px 16px; border-radius: 6px; border: 1px solid #c5ceda; background: #fff; color: #17202b; cursor: pointer; }
+  .bar select { font-family: inherit; font-size: 13px; font-weight: 600; min-height: 40px; padding: 6px 8px; border-radius: 6px; border: 1px solid #c5ceda; background: #fff; color: #17202b; }
+  .bar button.save { background: #1d6f42; border-color: #1d6f42; color: #fff; }
+  .hint { font-size: 11px; color: #5d6b7c; }
+  #page { margin: 10px auto; overflow: hidden; background: #fff; box-shadow: 0 2px 12px rgb(0 0 0 / .15); }
+  #sheet { width: 285mm; padding: 3mm; background: #fff; display: flow-root; transform-origin: 0 0; }
+  .moul { font-family: "Moul", "Khmer OS Muol Light", "Noto Sans Khmer", serif; font-weight: 400; }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; line-height: 1.6; font-size: 9pt; }
+  .center { text-align: center; }
+  .title { text-align: center; font-size: 10pt; margin: 4px 0 8px; line-height: 1.7; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th, td { border: 1px solid #000; padding: 2px 1px; text-align: center; line-height: 1.4; overflow: hidden; }
+  th { background: #f2f2f2; font-size: 6.6pt; padding-left: 0; padding-right: 0; overflow-wrap: anywhere; }
+  td.name { text-align: left; padding-left: 4px; white-space: nowrap; text-overflow: ellipsis; }
+  .fail { color: #c00; font-weight: 700; }
+  .summary { margin-top: 8px; }
+  .footer { display: flex; justify-content: space-between; margin-top: 10px; text-align: center; font-size: 9pt; break-inside: avoid; }
+  .space { height: 46px; }
+  .month-dd { position: relative; display: flex; }
+  .btn-month { font-family: inherit; background: #fff; color: #17202b; border: 1px solid #c5ceda; padding: 8px 10px 8px 12px; display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 120px; white-space: nowrap; }
+  .btn-month::after { content: ""; width: 14px; height: 14px; flex: 0 0 auto; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat; transition: transform .15s; }
+  .btn-month[aria-expanded="true"]::after { transform: rotate(180deg); }
+  .month-menu { position: absolute; top: calc(100% + 4px); left: 0; min-width: 100%; width: max-content; max-height: 280px; overflow-y: auto; background: #fff; border: 1px solid #c5ceda; border-radius: 8px; padding: 4px; box-shadow: 0 8px 24px rgb(0 0 0 / .16); z-index: 20; }
+  .month-menu[hidden] { display: none !important; }
+  .month-opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; border: 0; background: transparent; color: #17202b; font-family: inherit; font-size: 13px; font-weight: 500; text-align: left; padding: 8px 10px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
+  .month-opt:hover, .month-opt:focus-visible { background: #eef3f9; outline: none; }
+  .month-opt[aria-selected="true"] { background: #e8f0fe; color: #1d5fd1; font-weight: 700; }
+  .month-opt[aria-selected="true"]::after { content: "✓"; font-size: 12px; }
+  .bar .btn-month { padding: 8px 10px 8px 12px; }
+  .bar .month-opt { min-height: 0; padding: 8px 10px; border: 0; border-radius: 5px; background: transparent; font: 500 13px "Noto Sans Khmer", sans-serif; }
+  .bar .month-opt:hover, .bar .month-opt:focus-visible { background: #eef3f9; }
+  .bar .month-opt[aria-selected="true"] { background: #e8f0fe; color: #1d5fd1; font-weight: 700; }
+  @media screen and (max-width: 600px) {
+    .bar { position: static; gap: 6px; padding: 8px; }
+    .bar > button, .bar > .year-sel, .bar .month-dd { flex: 1 1 auto; min-width: 0; }
+    .bar .btn-month { width: 100%; min-width: 0; min-height: 44px; padding: 8px; gap: 4px; }
+    .hint { flex-basis: 100%; text-align: center; }
+  }
+  @media print {
+    body { background: #fff; }
+    .bar { display: none; }
+    #page { width: auto !important; height: auto !important; margin: 0; overflow: visible; box-shadow: none; }
+    #sheet { transform: none !important; padding: 0; }
+    tr { break-inside: avoid; }
+  }
+  ${graded ? GRADE_CSS : ""}
+</style>
+</head>
+<body>
+  <div class="bar">
+    <button type="button" onclick="parent.backFromPreview()">&#8592; Back</button>
+    <div class="month-dd" id="monthDd">
+      <button type="button" id="monthBtn" class="btn-month" aria-haspopup="listbox" aria-expanded="false" onclick="toggleMonthMenu()">ខែ ${esc(khMonth)}</button>
+      <div id="monthMenu" class="month-menu" role="listbox" aria-label="Select month" hidden>${monthOpts}</div>
+    </div>
+    <select id="yearSel" class="year-sel" aria-label="Select year" onchange="changeMonth('${mm}')">${yearOpts}</select>
+    <button type="button" class="save" onclick="saveExcel()">Save Excel</button>
+    <span class="hint">Click "Save Excel" to download.</span>
+  </div>
+  <div id="page"><div id="sheet">
+    <div class="top">
+      <div class="moul">មន្ទីរអប់រំ យុវជន និងកីឡា${graded ? "ខេត្តព្រះសីហនុ" : ""}<br>${esc(school)}</div>
+      <div class="center moul">ព្រះរាជាណាចក្រកម្ពុជា<br>ជាតិ សាសនា ព្រះមហាក្សត្រ</div>
+    </div>
+    <div class="title">
+      <div class="moul">មធ្យមភាគប្រចាំខែ ${esc(khMonth)}</div>
+      <div>លទ្ធផលសិក្សា ថ្នាក់ទី <strong>${esc(c.name)}</strong>${esc(trackSuffix(c))} ឆ្នាំសិក្សា <strong>${esc(acadYear)}</strong> &nbsp; មេគុណ <strong>${scoreCoef()}</strong></div>
+    </div>
+    <table>
+      <colgroup><col style="width:3%"><col style="width:10%"><col style="width:2.6%">${"<col>".repeat(subjects().length)}<col style="width:4%"><col style="width:4%"><col style="width:3.4%"><col style="width:2.6%"><col style="width:2.6%"><col style="width:3%"><col style="width:3%"><col style="width:5.5%"></colgroup>
+      <thead>
+        <tr><th rowspan="2">No</th><th rowspan="2">គោត្តនាមនិងនាម</th><th rowspan="2">ភេទ</th>
+          ${subjects().map(sub => graded ? `<th class="v"><span>${esc(sub.label)}</span></th>` : `<th>${esc(sub.label)}</th>`).join("")}
+          <th>សរុប</th><th rowspan="2">ម.ភាគ</th><th rowspan="2">ចំ.ថ្នាក់</th><th rowspan="2">ច្ប</th><th rowspan="2">អ.ច្ប</th><th rowspan="2">សរុប</th><th rowspan="2" colspan="2">និទ្ទេស</th></tr>
+        <tr>${subjects().map(sub => `<th>${sub.max}</th>`).join("")}<th>${maxTotal()}</th></tr>
+      </thead>
+      <tbody>${body}</tbody>
+    </table>
+    <p>សរុប <strong>${list.length}</strong> នាក់ &nbsp; ស្រី <strong>${female.length}</strong> នាក់</p>
+    ${summary}
+    <div class="footer">
+      <div><div class="moul">បានឃើញ និងឯកភាព<br>នាយក</div></div>
+      <div>${esc(place)} ថ្ងៃទី.........ខែ ${esc(khMonth)} ឆ្នាំ ${esc(year)}<br><strong>គ្រូទទួលបន្ទុកថ្នាក់</strong><div class="space"></div><span class="moul">${esc(signer)}</span></div>
+    </div>
+    ${gradePages}
+  </div></div>
+  <script>
+    function fit() {
+      const sheet = document.getElementById('sheet'), page = document.getElementById('page');
+      const s = Math.min(1, (document.documentElement.clientWidth - 16) / sheet.offsetWidth);
+      sheet.style.transform = 'scale(' + s + ')';
+      page.style.width = sheet.offsetWidth * s + 'px';
+      page.style.height = sheet.offsetHeight * s + 'px';
+    }
+    fit();
+    document.fonts.ready.then(fit);
+    window.addEventListener('load', fit);
+    window.addEventListener('resize', fit);
+    function toggleMonthMenu(open) {
+      const menu = document.getElementById('monthMenu');
+      const show = open === undefined ? menu.hidden : open;
+      menu.hidden = !show;
+      document.getElementById('monthBtn').setAttribute('aria-expanded', show);
+    }
+    document.addEventListener('click', e => { if (!document.getElementById('monthDd').contains(e.target)) toggleMonthMenu(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleMonthMenu(false); });
+    function changeMonth(mm) {
+      const ym = document.getElementById('yearSel').value + '-' + mm;
+      parent.setTimeout(parent.openScorePreview, 0, ym); // run after this handler: the preview replaces its own frame
+    }
+    function saveExcel() {
+      if (!parent.exportScoreExcel('${ym}')) document.querySelector('.hint').textContent = 'SheetJS not loaded; .xlsx export requires network or inline bundle.';
+    }
+  <\/script>
+</body>
+</html>`;
+
+    showPreview(docHtml, "Score sheet preview");
+  }
+  window.openScorePreview = openScorePreview;
+
+  // Graded class pages (9, 10, 11 and 12) are A4 portrait with upright (rotated) subject names, like the school's workbook
+  const GRADE_CSS = `
+  @page { size: A4 portrait; margin: 4mm; }
+  #sheet { width: 202mm; padding: 1mm; font-size: 7pt; }
+  th, td { padding: 0 1px; line-height: 1.35; }
+  thead th { font-size: 6.2pt; }
+  th.v { height: 52px; vertical-align: bottom; padding: 2px 0; }
+  th.v span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+  .page2 { break-before: page; margin-top: 16px; }
+  .page2 th, .page2 td { line-height: 1.22; }
+  .page2 .title { margin: 2px 0 4px; }
+  .page2 .footer { margin-top: 4px; }
+  .page2 .space { height: 30px; }
+  .subjects { width: 75%; margin: 6px auto 0; break-inside: avoid; }`;
+
+  function gradePreview(rows, female, info) {
+    const cols = letterColumns(), letters = ["A", "B", "C", "D", "E", "F"];
+    const combined = cols[0].keys.length > 1;
+    const score = (r, col) => columnScore(r.sc, col);
+    const cell = (v, cls = "") => `<td class="${cls}">${esc(v)}</td>`;
+    const letterCell = v => cell(v, v === "F" ? "fail" : "");
+    const body = rows.map((r, i) => "<tr>" + cell(i + 1) + cell(r.s.name, "name") + cell(r.s.sex)
+      + (combined ? cell(score(r, cols[0])) : "")
+      + cols.map(col => letterCell(letterOf(score(r, col), col.max))).join("")
+      + cell(Number(r.total.toFixed(2))) + cell(fmtAvg(r.avg)) + cell(r.rank) + cell(r.p) + cell(r.a) + cell(r.absTotal)
+      + letterCell(r.grade) + cell(r.kh) + "</tr>").join("");
+    const summary = cols.map(col => "<tr>" + cell(col.label)
+      + letters.map(g => {
+        const has = r => letterOf(score(r, col), col.max) === g;
+        return cell(rows.filter(has).length) + cell(female.filter(has).length);
+      }).join("") + "</tr>").join("");
+    const sign = `<div class="footer"><div><div class="moul">បានឃើញ និងឯកភាព<br>នាយក</div></div>
+      <div>${esc(info.place)} ថ្ងៃទី.........ខែ ${esc(info.khMonth)} ឆ្នាំ ${esc(info.year)}<br><strong>គ្រូទទួលបន្ទុកថ្នាក់</strong><div class="space"></div><span class="moul">${esc(info.signer)}</span></div></div>`;
+    const up = t => `<th class="v" rowspan="1"><span>${esc(t)}</span></th>`;
+    return `<div class="page2">
+      <div class="top"><div class="moul">មន្ទីរអប់រំ យុវជន និងកីឡាខេត្តព្រះសីហនុ<br>${esc(info.school)}</div><div class="center moul">ព្រះរាជាណាចក្រកម្ពុជា<br>ជាតិ សាសនា ព្រះមហាក្សត្រ</div></div>
+      <div class="title"><div class="moul">មធ្យមភាគប្រចាំខែ ${esc(info.khMonth)}</div><div>លទ្ធផលសិក្សា ថ្នាក់ទី <strong>${esc(info.name)}</strong> ឆ្នាំសិក្សា <strong>${esc(info.acadYear)}</strong></div></div>
+      <table>
+        <colgroup><col style="width:3%"><col style="width:15%"><col style="width:3%">${combined ? '<col style="width:3.6%">' : ""}${"<col>".repeat(cols.length)}<col style="width:5%"><col style="width:5%"><col style="width:3.4%"><col style="width:3%"><col style="width:3%"><col style="width:3.4%"><col style="width:3%"><col style="width:7%"></colgroup>
+        <thead>
+          <tr><th rowspan="2">No</th><th rowspan="2">គោត្តនាមនិងនាម</th><th rowspan="2">ភេទ</th>${combined ? `<th colspan="2">${cols[0].label}</th>` : ""}
+            ${cols.slice(combined ? 1 : 0).map(col => up(col.label)).join("")}
+            <th rowspan="2">សរុប</th><th rowspan="2">ម.ភាគ</th><th rowspan="2">ចំ.ថ្នាក់</th><th rowspan="2">ច្ប</th><th rowspan="2">អ.ច្ប</th><th rowspan="2">សរុប</th><th rowspan="2" colspan="2">និទ្ទេស</th></tr>
+          <tr>${combined ? `<th colspan="2">${cols[0].max}</th>` : ""}${cols.slice(combined ? 1 : 0).map(col => `<th>${col.max}</th>`).join("")}</tr>
+        </thead>
+        <tbody>${body}</tbody>
+      </table>
+      <table class="subjects">
+        <tr><th>និទ្ទេស</th>${letters.map(g => `<th colspan="2">${g}</th>`).join("")}</tr>
+        <tr><th>មុខវិជ្ជា</th>${letters.map(() => "<th>សរុប</th><th>ស្រី</th>").join("")}</tr>
+        ${summary}
+      </table>
+      ${sign}
+    </div>`;
+  }
+
   function openSheetPreview(mode) {
     const isExcel = mode === "excel";
     const c = curClass(); if (!c) return;
     const list = c.students || [];
     const selDate = $("date").value || today();
-    const ym = selDate.slice(0, 7); // YYYY-MM
+    const ym = selDate.slice(0, 7);
     const monthIdx = Math.max(0, Math.min(11, parseInt(selDate.slice(5, 7), 10) - 1));
     const khMonth = KHMER_MONTHS[monthIdx];
     const school = $("exportSchool").value.trim() || "វិទ្យាល័យ ហ៊ុន សែន មិត្តភាព";
@@ -1133,7 +2461,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     const signer = $("exportSigner").value.trim() || "ពីន គុយ";
 
     const femaleCount = list.filter(s => s.sex === "ស").length;
-    const initialMm = selDate.slice(5, 7); // MM
+    const initialMm = selDate.slice(5, 7);
     const monthOptionsHtml = KHMER_MONTHS.map((label, i) => {
       const mm = String(i + 1).padStart(2, "0");
       return `<button type="button" class="month-opt" role="option" data-mm="${mm}" aria-selected="${mm === initialMm}" onclick="setMonth('${mm}');closeMonthMenu()">ខែ ${esc(label)}</button>`;
@@ -1142,6 +2470,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     const pdfPayload = safeJson({
       name: c.name || "",
       initialMm,
+      initialYear: selDate.slice(0, 4),
       months: KHMER_MONTHS,
       students: list.map(s => ({ name: s.name || "", sex: s.sex || "", marks: s.marks || {} }))
     });
@@ -1158,54 +2487,18 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
   @page { size: A4 portrait; margin: 8mm 5mm; }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-  body {
-    font-family: "Noto Sans Khmer", "Khmer OS Battambang", "Khmer OS", Arial, sans-serif;
-    font-size: 7.5px;
-    color: #000;
-    margin: 0;
-    padding: 0;
-    background: #fff;
-  }
-  .header-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 4px;
-  }
+  body { font-family: "Noto Sans Khmer", "Khmer OS Battambang", "Khmer OS", Arial, sans-serif; font-size: 7.5px; color: #000; margin: 0; padding: 0; background: #fff; }
+  .header-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
   .school { font-weight: 700; font-size: 9pt; line-height: 1.5; padding-top: 15pt; }
   .kingdom { text-align: center; font-weight: 700; font-size: 9pt; line-height: 1.5; }
   .kingdom .country { display: block; font-size: 10pt; line-height: 1.5; }
-  /* Moul for the official headings; it has one weight, so no fake bold */
   .school, .kingdom, .moul { font-family: "Moul", "Khmer OS Muol Light", "Noto Sans Khmer", serif; font-weight: 400; }
   .moul strong { font-weight: 400; }
-  .title-row {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 16px;
-    margin: 6px 0 8px;
-    white-space: nowrap;
-    font-size: 9pt;
-    font-weight: 600;
-  }
+  .title-row { display: flex; justify-content: center; align-items: center; gap: 16px; margin: 6px 0 8px; white-space: nowrap; font-size: 9pt; font-weight: 600; }
   .title-month { margin-left: 8px; }
-  table {
-    width: 100%; font-size: var(--fs, 8pt);
-    border-collapse: collapse;
-    table-layout: fixed;
-  }
-  th, td {
-    border: 1px solid #000;
-    padding: var(--pad, 2px) 1px;
-    line-height: 1.3;
-    word-wrap: break-word;
-  }
-  th {
-    background: #f2f2f2;
-    text-align: center;
-    font-weight: 700;
-    font-size: var(--fs, 8pt);
-  }
+  table { width: 100%; font-size: var(--fs, 8pt); border-collapse: collapse; table-layout: fixed; }
+  th, td { border: 1px solid #000; padding: var(--pad, 2px) 1px; line-height: 1.3; word-wrap: break-word; }
+  th { background: #f2f2f2; text-align: center; font-weight: 700; font-size: var(--fs, 8pt); }
   td.c { text-align: center; }
   td.name { padding-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   th.no, td.no { width: 23px; }
@@ -1218,131 +2511,41 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
   .mark-a { color: #c00; font-weight: 700; }
   .mark-p { color: #000; }
   .total-row td { font-weight: 700; background: #fafafa; }
-  .summary-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-top: 8px;
-    font-size: 9pt;
-  }
+  .summary-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; font-size: 9pt; }
   .summary-stats { white-space: nowrap; }
   .summary-stats > span { margin-right: 10px; }
-  .footer {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 10px;
-    font-size: 9px;
-    text-align: center;
-  }
+  .footer { display: flex; justify-content: space-between; margin-top: 10px; font-size: 9px; text-align: center; }
   .sig-left { width: 30%; padding-top: 18px; }
   .sig-right { width: 50%; font-size: 9pt; white-space: nowrap; }
   .sig-right .moul { font-size: 9px; }
   .sig-space { height: 42px; }
-  .no-print-bar {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    padding: 10px;
-    background: #f4f6f8;
-    border-bottom: 1px solid #dde3ea;
-    margin-bottom: 10px;
-  }
-  .btn-action {
-    border: none;
-    padding: 8px 16px;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .btn-action { transition: filter .18s, box-shadow .18s, translate .18s; }
+  .no-print-bar { display: flex; gap: 8px; align-items: center; padding: 10px; background: #f4f6f8; border-bottom: 1px solid #dde3ea; margin-bottom: 10px; }
+  .btn-action { border: none; padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: filter .18s, box-shadow .18s, translate .18s; }
   @media (hover: hover) { .btn-action:hover { filter: brightness(1.1); translate: 0 -1px; box-shadow: 0 4px 12px rgb(0 0 0 / .2); } }
   .btn-back { background: #fff; color: #17202b; border: 1px solid #c5ceda; }
   .month-dd { position: relative; display: flex; }
-  .btn-month {
-    font-family: inherit;
-    background: #fff;
-    color: #17202b;
-    border: 1px solid #c5ceda;
-    padding: 8px 10px 8px 12px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-width: 120px;
-    white-space: nowrap;
-  }
-  .btn-month::after {
-    content: "";
-    width: 14px;
-    height: 14px;
-    flex: 0 0 auto;
-    background: currentColor;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;
-    transition: transform .15s;
-  }
+  .btn-month { font-family: inherit; background: #fff; color: #17202b; border: 1px solid #c5ceda; padding: 8px 10px 8px 12px; display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 120px; white-space: nowrap; }
+  .btn-month::after { content: ""; width: 14px; height: 14px; flex: 0 0 auto; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat; transition: transform .15s; }
   .btn-month[aria-expanded="true"]::after { transform: rotate(180deg); }
-  .btn-month:focus-visible { outline: 2px solid #1d5fd1; outline-offset: 1px; }
-  @media (hover: hover) { .btn-month:hover { background-color: #f8fafc; border-color: #9aa6b5; } }
-  .month-menu {
-    position: absolute;
-    top: calc(100% + 4px);
-    left: 0;
-    min-width: 100%;
-    width: max-content;
-    max-height: 280px;
-    overflow-y: auto;
-    background: #fff;
-    border: 1px solid #c5ceda;
-    border-radius: 8px;
-    padding: 4px;
-    box-shadow: 0 8px 24px rgb(0 0 0 / .16);
-    z-index: 20;
-  }
+  .month-menu { position: absolute; top: calc(100% + 4px); left: 0; min-width: 100%; width: max-content; max-height: 280px; overflow-y: auto; background: #fff; border: 1px solid #c5ceda; border-radius: 8px; padding: 4px; box-shadow: 0 8px 24px rgb(0 0 0 / .16); z-index: 20; }
   .month-menu[hidden] { display: none !important; }
-  .month-opt {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-    border: 0;
-    background: transparent;
-    color: #17202b;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 500;
-    text-align: left;
-    padding: 8px 10px;
-    border-radius: 5px;
-    cursor: pointer;
-    white-space: nowrap;
-  }
+  .month-opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; border: 0; background: transparent; color: #17202b; font-family: inherit; font-size: 13px; font-weight: 500; text-align: left; padding: 8px 10px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
   .month-opt:hover, .month-opt:focus-visible { background: #eef3f9; outline: none; }
   .month-opt[aria-selected="true"] { background: #e8f0fe; color: #1d5fd1; font-weight: 700; }
   .month-opt[aria-selected="true"]::after { content: "✓"; font-size: 12px; }
+  .year-sel { font-family: inherit; background: #fff; color: #17202b; border: 1px solid #c5ceda; }
   .btn-print { background: #1d5fd1; color: #fff; }
   .btn-pdf { background: #c0362c; color: #fff; }
   .btn-excel { background: #1d6f42; color: #fff; }
   .print-hint { font-size: 11px; color: #5d6b7c; }
   .btn-print::before,.btn-pdf::before,.btn-excel::before{content:"";display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
-.btn-print::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M7%208V3h10v5M7%2017H4V8h16v9h-3M7%2014h10v7H7z%27/%3E%3C/svg%3E")}
-.btn-pdf::before,.btn-excel::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%204v12M7%2011l5%205%205-5M4%2020h16%27/%3E%3C/svg%3E")}
+  .btn-print::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M7%208V3h10v5M7%2017H4V8h16v9h-3M7%2014h10v7H7z%27/%3E%3C/svg%3E")}
+  .btn-pdf::before,.btn-excel::before{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%204v12M7%2011l5%205%205-5M4%2020h16%27/%3E%3C/svg%3E")}
   #sheet { width: 200mm; background: #fff; display: flow-root; }
-  /* Screen only: show the A4 sheet as a page scaled to fit the device */
   @media screen {
     body { background: #e9edf1; }
     .no-print-bar { flex-wrap: wrap; position: sticky; left: 0; top: 0; z-index: 10; }
-    #page {
-      width: calc(var(--pw, 772) * 1px);
-      height: calc(var(--ph, 1071) * 1px);
-      margin: 0 auto 12px;
-      padding: 8px;
-      overflow: hidden;
-      background: #fff;
-      box-shadow: 0 2px 12px rgb(0 0 0 / .15);
-    }
+    #page { width: calc(var(--pw, 772) * 1px); height: calc(var(--ph, 1071) * 1px); margin: 0 auto 12px; padding: 8px; overflow: hidden; background: #fff; box-shadow: 0 2px 12px rgb(0 0 0 / .15); }
     #sheet { transform: scale(var(--s, 1)); transform-origin: 0 0; }
   }
   @media screen and (max-width: 600px) {
@@ -1351,7 +2554,6 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     .month-dd { flex: 1 1 auto; min-width: 0; }
     .btn-month { width: 100%; min-width: 0; padding: 8px 8px; gap: 4px; }
     .btn-month::after { width: 12px; height: 12px; }
-    .btn-print::before, .btn-pdf::before, .btn-excel::before { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
     .print-hint { flex-basis: 100%; text-align: center; }
   }
   @media print {
@@ -1369,6 +2571,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
       <button type="button" id="monthBtn" class="btn-action btn-month" aria-haspopup="listbox" aria-expanded="false" onclick="toggleMonthMenu()">ខែ ${esc(khMonth)}</button>
       <div id="monthMenu" class="month-menu" role="listbox" aria-label="Select month" hidden>${monthOptionsHtml}</div>
     </div>
+    <select class="btn-action year-sel" aria-label="Select year" onchange="setYear(this.value)">${yearOptions(list.flatMap(s => Object.keys(s.marks || {})), selDate.slice(0, 4))}</select>
     ${isExcel
       ? `<button class="btn-action btn-excel" onclick="saveAsExcel()">Save Excel</button>
     <span class="print-hint">Click "Save Excel" to download automatically.</span>`
@@ -1428,6 +2631,8 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
   <script>
     const PDF_DATA = ${pdfPayload};
     let currentMm = PDF_DATA.initialMm;
+    let currentYear = PDF_DATA.initialYear;
+    function setYear(y) { currentYear = y; setMonth(currentMm); }
     const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
     function toggleMonthMenu() {
@@ -1451,22 +2656,21 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
       if (e.key === 'Escape') closeMonthMenu();
     });
 
-    // Switch preview month in place (fetches matching month across all years)
     function setMonth(mm) {
       currentMm = mm;
       const mIdx = Math.max(0, Math.min(11, parseInt(mm, 10) - 1));
       const khMonth = PDF_DATA.months[mIdx] || '';
-      document.title = PDF_DATA.name + ' - Attendance ' + mm;
+      document.title = PDF_DATA.name + ' - Attendance ' + currentYear + '-' + mm;
       const monthEl = document.querySelector('.title-month strong');
       if (monthEl) monthEl.textContent = khMonth;
 
-      const suffix = '-' + mm + '-';
+      const prefix = currentYear + '-' + mm + '-';
       let grandP = 0, grandA = 0;
       const rowsHtml = PDF_DATA.students.map((s, i) => {
         const marks = s.marks || {};
         const dayMarks = {};
         Object.keys(marks).sort().forEach(k => {
-          if (k.length >= 10 && k.slice(4, 8) === suffix && marks[k]) {
+          if (k.length >= 10 && k.startsWith(prefix) && marks[k]) {
             const d = parseInt(k.slice(8, 10), 10);
             if (d >= 1 && d <= 31) dayMarks[d] = marks[k];
           }
@@ -1509,30 +2713,27 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
       fitPage();
     }
 
-    // Shrink the on-screen preview to the window width (print and PDF are unaffected).
     let baseWidth = 0;
     function fitScreen() {
       const sheet = document.getElementById('sheet');
       const page = document.getElementById('page');
-      const avail = document.documentElement.clientWidth - 32; // page margin + padding
+      const avail = document.documentElement.clientWidth - 32;
       const s = Math.min(avail, baseWidth || sheet.offsetWidth) / sheet.offsetWidth;
       page.style.setProperty('--s', s);
       page.style.setProperty('--pw', sheet.offsetWidth * s + 16);
       page.style.setProperty('--ph', sheet.offsetHeight * s + 16);
     }
 
-    // Make the sheet exactly one A4 page: stretch rows if short, shrink if long.
     function fitPage() {
       const sheet = document.getElementById('sheet');
       const rows = Array.from(sheet.querySelectorAll('tbody tr'));
       const ratio = 279 / 200;
       rows.forEach(r => r.style.height = '');
-      document.getElementById('page').style.setProperty('--s', 1); // measure unscaled
+      document.getElementById('page').style.setProperty('--s', 1);
       sheet.style.width = '200mm';
       sheet.style.removeProperty('--z');
       const base = sheet.offsetWidth;
       let w = base;
-      // Many students: shrink only the table, so the headings and signatures keep their size
       const table = sheet.querySelector('table');
       table.style.removeProperty('--fs');
       table.style.removeProperty('--pad');
@@ -1540,7 +2741,6 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
         table.style.setProperty('--fs', fs.toFixed(1) + 'pt');
         table.style.setProperty('--pad', Math.max(0, fs - 6) + 'px');
       }
-      // Very large classes only: scale the whole page as a last resort
       for (let i = 0; i < 6 && sheet.offsetHeight > w * ratio; i++) {
         w = Math.ceil(sheet.offsetHeight / ratio);
         sheet.style.width = w + 'px';
@@ -1561,7 +2761,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     window.addEventListener('resize', fitScreen);
 
     function saveAsExcel() {
-      const ok = parent.exportExcelForMonth && parent.exportExcelForMonth(currentMm);
+      const ok = parent.exportExcelForMonth && parent.exportExcelForMonth(currentMm, currentYear);
       if (!ok) {
         const hint = document.querySelector('.print-hint');
         if (hint) hint.textContent = 'SheetJS not loaded; .xlsx export requires network or inline bundle.';
@@ -1579,7 +2779,6 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
           scale: 3,
           useCORS: true,
           windowWidth: document.getElementById('sheet').offsetWidth + 40,
-          // Capture the full-size sheet, not the shrunken phone preview
           onclone: doc => {
             doc.getElementById('sheet').style.transform = 'none';
             doc.getElementById('page').style.cssText = 'width:auto;height:auto;margin:0;padding:0;overflow:visible;box-shadow:none';
@@ -1599,18 +2798,21 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
 </body>
 </html>`;
 
-    // Show the preview on top of this page instead of opening a new tab
+    showPreview(docHtml, isExcel ? "Excel preview" : "PDF preview");
+  }
+
+  function showPreview(docHtml, title) {
     closePreview();
     const frame = document.createElement("iframe");
     frame.id = "preview";
-    frame.title = isExcel ? "Excel preview" : "PDF preview";
+    frame.title = title;
     frame.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:100;background:#e9edf1";
     document.body.append(frame);
     document.documentElement.style.overflow = "hidden";
     frame.contentDocument.open();
     frame.contentDocument.write(docHtml);
     frame.contentDocument.close();
-    history.pushState({ preview: true }, ""); // so the phone's Back button closes it too
+    if (!history.state?.preview) history.pushState({ preview: true }, "");
   }
 
   function closePreview() {
@@ -1621,8 +2823,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
   window.addEventListener("popstate", closePreview);
 
   // ---- Cloud sync (Google Apps Script) ----
-  // Paste your web app link (ends in /exec) between the quotes:
-  const CLOUD_URL = "https://script.google.com/macros/s/AKfycbyPgO5IMmx5tNrDDGQUSZODkPowRA_lmcHYMluZdpMXwM92c8eWlh0G23LAOaJ_gkfKVA/exec";
+  const CLOUD_URL = "https://script.google.com/macros/s/AKfycbwZ22VBwT0-F4qtbzPBknu60S32E59y9GOHOs0oJfL57-5bBaSOHVFt7YSbdqPbD0AY/exec";
   const CLOUD_KEY = "kAUGXI3FB484m3TOIc4mHAbxRsGRiCCt";
 
   (() => {
@@ -1651,7 +2852,6 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
       return results;
     }
 
-    // manual = the Sync now button, which may ask questions. Automatic runs never overwrite.
     let busy = false;
     async function sync(manual) {
       if (!CLOUD_URL) { note.textContent = "Cloud link is not set."; return; }
@@ -1667,13 +2867,12 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
           await save();
         }
         const { classes, deleted = [] } = await call({ action: "load" });
-        // Remove classes that were deleted on another device
         const before = state.classes.length;
         state.classes = state.classes.filter(c => !deleted.includes(c.id));
         let n = before - state.classes.length;
         const clash = [];
         for (const { rev, data } of classes) {
-          if ((state.deleted || []).includes(data.id)) continue; // deleted while loading
+          if ((state.deleted || []).includes(data.id)) continue;
           const i = state.classes.findIndex(c => c.id === data.id);
           const old = state.classes[i];
           if (old && old.rev === rev) continue;
@@ -1707,12 +2906,31 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     window.addEventListener("online", () => sync(false));
   })();
 
+  // Mobile: see whether the class name fits on one line beside the buttons
+  (() => {
+    const title = $("topTitle");
+    const fit = () => {
+      topBar.classList.remove("long-name");
+      if (!matchMedia("(max-width:600px)").matches || $("classView").hidden) return;
+      const wraps = title.offsetHeight > parseFloat(getComputedStyle(title).lineHeight) * 1.5;
+      topBar.classList.toggle("long-name", wraps);
+    };
+    new MutationObserver(fit).observe(title, { childList: true });
+    window.addEventListener("resize", fit);
+    document.fonts.ready.then(fit);
+    document.fonts.addEventListener("loadingdone", fit);
+  })();
+
   // Mobile menu: move the class actions into it on narrow screens
   (() => {
     const items = [$("homeBtn"), $("copyActiveLinkBtn"), $("changePwBtn"), $("lockClassBtn"), $("addForm").nextElementSibling];
     const spots = items.map(el => { const c = document.createComment(""); el.before(c); return c; });
     const mq = window.matchMedia("(max-width:600px)");
     const addSpot = $("toggleAdd").parentNode;
+    const scoreSpot = document.createComment("");
+    $("scoreBtn").before(scoreSpot);
+    const backSpot = document.createComment("");
+    $("scoreBackBtn").before(backSpot);
     const show = open => {
       $("menu").hidden = !open;
       $("moreBtn").setAttribute("aria-expanded", open);
@@ -1721,11 +2939,12 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     };
     const place = () => {
       items.forEach((el, i) => mq.matches ? $("menu").append(el) : spots[i].after(el));
-      if (mq.matches) $("menu").before($("toggleAdd")); else addSpot.append($("toggleAdd"));
+      if (mq.matches) $("menu").before($("scoreBtn"), $("scoreBackBtn"), $("toggleAdd"));
+      else { addSpot.append($("toggleAdd")); scoreSpot.after($("scoreBtn")); backSpot.after($("scoreBackBtn")); }
       show(false);
     };
     mq.addEventListener("change", place);
-    $("app").addEventListener("click", e => { if (e.target === $("app") && !$("menu").hidden) show(false); }); // tap the blur to close
+    $("app").addEventListener("click", e => { if (e.target === $("app") && !$("menu").hidden) show(false); });
     $("moreBtn").onclick = () => show($("menu").hidden);
     $("menu").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.id !== "copyActiveLinkBtn") show(false); });
     place();
@@ -1737,32 +2956,41 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     if (!vv) return;
     let full = window.innerHeight, width = window.innerWidth;
     const fit = () => {
-      if (window.innerWidth !== width) { width = window.innerWidth; full = window.innerHeight; } // rotated
+      if (window.innerWidth !== width) { width = window.innerWidth; full = window.innerHeight; }
       full = Math.max(full, window.innerHeight);
       const typing = document.activeElement?.matches("dialog[open] input:not([readonly]), dialog[open] textarea");
       root.style.setProperty("--kb", Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + "px");
       root.style.setProperty("--vvh", vv.height + "px");
       root.classList.toggle("kb", !!typing && full - vv.height > 120);
     };
+    const reveal = () => requestAnimationFrame(() => {
+      const el = document.activeElement;
+      if (el?.matches("#scoreDlgGrid input")) el.scrollIntoView({ block: "nearest" });
+    });
     vv.addEventListener("resize", fit);
+    vv.addEventListener("resize", reveal);
+    document.addEventListener("focusin", reveal);
     vv.addEventListener("scroll", fit);
     document.addEventListener("focusin", fit);
     document.addEventListener("focusout", () => setTimeout(fit));
-    // iPhone still drags the page with overflow hidden, so block the swipe itself
     document.addEventListener("touchmove", e => {
+      if (e.target.closest?.("select")) return; // let the dropdown list scroll
       const d = document.querySelector("dialog[open]");
-      if (d && !(d.contains(e.target) && d.scrollHeight > d.clientHeight)) e.preventDefault();
+      if (!d) return;
+      // allow the drag only if something under the finger, inside the dialog, can scroll
+      for (let el = d.contains(e.target) ? e.target : null; el; el = el === d ? null : el.parentElement) {
+        if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) return;
+      }
+      e.preventDefault();
     }, { passive: false });
   })();
 
-  $("waitDlg").addEventListener("cancel", e => e.preventDefault()); // Esc / Back keeps it open
+  $("waitDlg").addEventListener("cancel", e => e.preventDefault());
 
-  // Download from the cloud while the waiting dialog is shown
   async function waitForSync(title) {
-    const download = syncNow(); // start first: automatic sync skips while a dialog is open
+    const download = syncNow();
     $("waitTitle").textContent = title;
     $("waitDlg").showModal();
-    // Stop waiting after 30 seconds so a bad connection can't trap the user
     await Promise.race([download, new Promise(done => setTimeout(done, 30000))]);
     $("waitDlg").close();
   }
@@ -1778,7 +3006,6 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
 
     const requestedId = readRequestedClassId();
     if (requestedId) {
-      // First visit on this device: the class is only in the cloud, so download it before opening
       if (!state.classes.some(c => c.id === requestedId)) {
         renderHome();
         await waitForSync("Loading class…");
@@ -1786,7 +3013,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
       await openClass(requestedId);
     } else {
       renderHome();
-      await waitForSync("Loading classes…"); // home page: get the latest list from the cloud
+      await waitForSync("Loading classes…");
     }
   })();
 })();
