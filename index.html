@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Class Attendance</title>
 <meta name="claude:search" content="A per-class password-locked attendance dashboard. Teachers manage classes from Home, get a control link per class, add/edit or import students from Excel, mark P/A, scan scores from photo via AI, and export .xlsx.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Khmer:wght@400;600;700&display=swap">
@@ -90,8 +90,6 @@ select.pick{appearance:none;min-width:92px;border-radius:999px;padding:8px 36px 
 select.pick:hover{border-color:var(--acc)}
 /* Styled option list, in browsers that support it */
 @supports (appearance:base-select){
-/* Mouse only: touch screens use the phone's own picker, which works in dialogs with the keyboard open */
-@media (pointer:fine){
 select.pick,select.pick::picker(select){appearance:base-select}
 select.pick{display:inline-flex;align-items:center;min-height:0}
 select.pick::picker-icon{display:none}
@@ -102,7 +100,6 @@ select.pick option::checkmark{display:none}
 select.pick option:hover,select.pick option:focus-visible{background:var(--bg)}
 select.pick option:checked{background:var(--acc);color:var(--on)}
 select.pick option[hidden]{display:none}
-}
 }
 /* White calendar icon on the date field (dark theme) */
 :root[data-theme=dark] :is(#date,#scoreMonth)::-webkit-calendar-picker-indicator{filter:brightness(0) invert(1);cursor:pointer}
@@ -209,7 +206,7 @@ html:has(#menu:not([hidden])){overflow:hidden}
 html:has(dialog[open]){overflow:hidden;overscroll-behavior:none}
 dialog[open]{overflow-y:auto;overscroll-behavior:contain}
 @media (pointer:coarse){
-html.kb dialog[open]{position:fixed;top:calc(var(--vvtop) + var(--vvh) - 8px);bottom:auto;translate:0 -100%;margin:0 auto;max-height:calc(var(--vvh) - 16px)}
+html.kb dialog[open]{position:fixed;top:auto;bottom:calc(var(--kb) + 8px);margin:0 auto;max-height:calc(var(--vvh) - 16px)}
 }
 /* Waiting dialog while a linked class downloads */
 #waitDlg{border:0;border-radius:20px;padding:28px 24px;width:min(280px,calc(100vw - 48px));text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.25)}
@@ -370,17 +367,6 @@ html.kb dialog[open]{position:fixed;top:calc(var(--vvtop) + var(--vvh) - 8px);bo
 #rosterResults .r-no{width:52px;text-align:center}
 #rosterResults .r-name{width:100%;min-width:120px}
 @media (pointer:coarse){#rosterResults input,#rosterResults select{font-size:16px}}
-/* Phones: tap ប or ស instead of a dropdown */
-.sex-btns{display:none}
-@media (max-width:600px),(pointer:coarse){
-select#sex,select#editSex{display:none!important}
-.sex-btns{display:flex;align-items:center;gap:8px;width:100%}
-.sex-btns button{flex:none;width:auto!important;min-height:44px;padding:8px 20px}
-#addForm .sex-btns button::before{content:none}
-.sex-btns button[data-v="ប"][aria-pressed=true]{background:var(--p);border-color:var(--p);color:var(--on)}
-.sex-btns button[data-v="ស"][aria-pressed=true]{background:var(--a);border-color:var(--a);color:var(--on)}
-#editForm .sex-btns{margin-top:4px}
-}
 </style>
 <script>
 /* Set the theme before the page draws: saved choice first, otherwise the device setting */
@@ -430,7 +416,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     </section>
   </section>
 
-  <dialog id="addDlg" closedby="none" aria-labelledby="addDlgTitle">
+  <dialog id="addDlg" aria-labelledby="addDlgTitle">
     <div class="row"><h2 id="addDlgTitle" class="grow" style="margin:0">បន្ថែមសិស្ស</h2><button type="button" id="addDlgClose" aria-label="Close">✕</button></div>
     <div id="addDlgBody"></div>
     <p class="mut" id="addDone" role="status"></p>
@@ -459,7 +445,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
         <input id="exportSigner" placeholder="ឈ្មោះគ្រូ" value="ពីន គុយ" aria-label="Signer name" style="width:130px">
         <input type="file" id="file" accept=".xlsx,.xls" hidden>
       </div>
-      <div id="addTools" hidden><button type="button" id="addNewBtn">＋ បញ្ចូលឬបន្ថែមសិស្សម្ដងម្នាក់</button></div>
+      <div id="addTools" hidden><button type="button" id="addNewBtn">＋ បន្ថែមសិស្ស</button></div>
       <p class="mut" id="msg" role="status"></p>
     </section>
 
@@ -920,7 +906,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     scoreMode = false;
     syncUrlToClass(null);
 
-    $("topTitle").textContent = "ប្រព័ន្ធស្រង់អវត្តមាននិងពិន្ទុ — ថ្នាក់រៀន";
+    $("topTitle").textContent = "ប្រព័ន្ធស្រង់អវត្តមាន — ថ្នាក់រៀន";
     $("status").textContent = "";
     $("homeBtn").hidden = true;
     $("copyActiveLinkBtn").hidden = true;
@@ -1072,7 +1058,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
         editingStudent = s;
         $("editSid").value = s.id || "";
         $("editSname").value = s.name || "";
-        $("editSex").value = s.sex || ""; syncSex();
+        $("editSex").value = s.sex || "";
         $("editDlg").showModal();
         $("editSname").focus();
       };
@@ -1168,20 +1154,6 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
   new ResizeObserver(() => {
     $("app").style.setProperty("--statsbar", $("stats").offsetHeight + "px");
   }).observe($("stats"));
-
-  // Phone ប / ស buttons; the hidden <select> still holds the value
-  const sexSyncs = ["sex", "editSex"].map(id => {
-    const sel = $(id), box = document.createElement("div");
-    box.className = "sex-btns";
-    box.setAttribute("role", "group");
-    box.setAttribute("aria-label", "ភេទ");
-    box.innerHTML = (id === "sex" ? '<span class="mut">ភេទ</span>' : "") + ["ប", "ស"].map(v => `<button type="button" data-v="${v}" aria-pressed="false">${v}</button>`).join("");
-    const sync = () => box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === sel.value));
-    box.onclick = e => { const b = e.target.closest("button"); if (b) { sel.value = b.dataset.v; sync(); } };
-    sel.after(box);
-    return sync;
-  });
-  const syncSex = () => sexSyncs.forEach(f => f());
 
   // Events
   $("homeBtn").onclick = () => renderHome();
@@ -1285,7 +1257,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     const name = $("sname").value.trim(); if (!name) return;
     c.students = c.students || [];
     c.students.push({ id: $("sid").value.trim(), name, sex: $("sex").value, marks: {} });
-    $("sid").value = ""; $("sname").value = ""; $("sex").value = ""; syncSex();
+    $("sid").value = ""; $("sname").value = ""; $("sex").value = "";
     await save(); renderClass(); $("sname").focus();
     if ($("addDlg").open) $("addDone").textContent = `បានបញ្ចូល ${name}`;
   };
@@ -3328,7 +3300,7 @@ Keep names exactly as written, in Khmer if written in Khmer. "sex" is "ប" for 
       $("addDlg").showModal();
       $("sname").focus();
     };
-    $("addDlg").addEventListener("cancel", e => e.preventDefault()); // only ✕ closes it
+    $("addDlg").addEventListener("click", e => { if (e.target === $("addDlg")) $("addDlg").close(); });
     // Close the dropdown after any pick, a tap elsewhere, or Escape
     document.addEventListener("click", e => { if (mq.matches && !$("toggleAdd").contains(e.target)) showAddMenu(false); });
     document.addEventListener("keydown", e => { if (mq.matches && e.key === "Escape") showAddMenu(false); });
@@ -3347,17 +3319,13 @@ Keep names exactly as written, in Khmer if written in Khmer. "sex" is "ប" for 
       if (window.innerWidth !== width) { width = window.innerWidth; full = window.innerHeight; }
       full = Math.max(full, window.innerHeight);
       const typing = document.activeElement?.matches("dialog[open] input:not([readonly]), dialog[open] textarea");
-      root.style.setProperty("--vvtop", vv.offsetTop + "px");
+      root.style.setProperty("--kb", Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + "px");
       root.style.setProperty("--vvh", vv.height + "px");
       root.classList.toggle("kb", !!typing && full - vv.height > 120);
     };
     const reveal = () => requestAnimationFrame(() => {
       const el = document.activeElement;
       if (el?.matches("#scoreDlgGrid input")) el.scrollIntoView({ block: "nearest" });
-    });
-    // Tapping a dialog button must not blur the input: that closes the keyboard and moves the button mid-tap
-    document.addEventListener("mousedown", e => {
-      if (document.activeElement?.matches("dialog[open] input, dialog[open] textarea") && e.target.closest?.("dialog[open] button")) e.preventDefault();
     });
     vv.addEventListener("resize", fit);
     vv.addEventListener("resize", reveal);
