@@ -375,9 +375,10 @@ html.kb dialog[open]{position:fixed;top:calc(var(--vvtop) + var(--vvh) - 8px);bo
 @media (max-width:600px),(pointer:coarse){
 select#sex,select#editSex{display:none!important}
 .sex-btns{display:flex;align-items:center;gap:8px;width:100%}
-.sex-btns button{flex:1;min-height:44px}
+.sex-btns button{flex:none;width:auto!important;min-height:44px;padding:8px 20px}
 #addForm .sex-btns button::before{content:none}
-.sex-btns button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.sex-btns button[data-v="ប"][aria-pressed=true]{background:var(--p);border-color:var(--p);color:var(--on)}
+.sex-btns button[data-v="ស"][aria-pressed=true]{background:var(--a);border-color:var(--a);color:var(--on)}
 #editForm .sex-btns{margin-top:4px}
 }
 </style>
