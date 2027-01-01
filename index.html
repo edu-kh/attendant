@@ -370,6 +370,16 @@ html.kb dialog[open]{position:fixed;top:calc(var(--vvtop) + var(--vvh) - 8px);bo
 #rosterResults .r-no{width:52px;text-align:center}
 #rosterResults .r-name{width:100%;min-width:120px}
 @media (pointer:coarse){#rosterResults input,#rosterResults select{font-size:16px}}
+/* Phones: tap ប or ស instead of a dropdown */
+.sex-btns{display:none}
+@media (max-width:600px),(pointer:coarse){
+select#sex,select#editSex{display:none!important}
+.sex-btns{display:flex;align-items:center;gap:8px;width:100%}
+.sex-btns button{flex:1;min-height:44px}
+#addForm .sex-btns button::before{content:none}
+.sex-btns button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+#editForm .sex-btns{margin-top:4px}
+}
 </style>
 <script>
 /* Set the theme before the page draws: saved choice first, otherwise the device setting */
@@ -1061,7 +1071,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
         editingStudent = s;
         $("editSid").value = s.id || "";
         $("editSname").value = s.name || "";
-        $("editSex").value = s.sex || "";
+        $("editSex").value = s.sex || ""; syncSex();
         $("editDlg").showModal();
         $("editSname").focus();
       };
@@ -1157,6 +1167,20 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
   new ResizeObserver(() => {
     $("app").style.setProperty("--statsbar", $("stats").offsetHeight + "px");
   }).observe($("stats"));
+
+  // Phone ប / ស buttons; the hidden <select> still holds the value
+  const sexSyncs = ["sex", "editSex"].map(id => {
+    const sel = $(id), box = document.createElement("div");
+    box.className = "sex-btns";
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", "ភេទ");
+    box.innerHTML = (id === "sex" ? '<span class="mut">ភេទ</span>' : "") + ["ប", "ស"].map(v => `<button type="button" data-v="${v}" aria-pressed="false">${v}</button>`).join("");
+    const sync = () => box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === sel.value));
+    box.onclick = e => { const b = e.target.closest("button"); if (b) { sel.value = b.dataset.v; sync(); } };
+    sel.after(box);
+    return sync;
+  });
+  const syncSex = () => sexSyncs.forEach(f => f());
 
   // Events
   $("homeBtn").onclick = () => renderHome();
@@ -1260,7 +1284,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     const name = $("sname").value.trim(); if (!name) return;
     c.students = c.students || [];
     c.students.push({ id: $("sid").value.trim(), name, sex: $("sex").value, marks: {} });
-    $("sid").value = ""; $("sname").value = ""; $("sex").value = "";
+    $("sid").value = ""; $("sname").value = ""; $("sex").value = ""; syncSex();
     await save(); renderClass(); $("sname").focus();
     if ($("addDlg").open) $("addDone").textContent = `បានបញ្ចូល ${name}`;
   };
