@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>Class Attendance</title>
 <meta name="claude:search" content="A per-class password-locked attendance dashboard. Teachers manage classes from Home, get a control link per class, add/edit or import students from Excel, mark P/A, scan scores from photo via AI, and export .xlsx.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Khmer:wght@400;600;700&display=swap">
@@ -206,7 +206,7 @@ html:has(#menu:not([hidden])){overflow:hidden}
 html:has(dialog[open]){overflow:hidden;overscroll-behavior:none}
 dialog[open]{overflow-y:auto;overscroll-behavior:contain}
 @media (pointer:coarse){
-html.kb dialog[open]{position:fixed;top:auto;bottom:calc(var(--kb) + 8px);margin:0 auto;max-height:calc(var(--vvh) - 16px)}
+html.kb dialog[open]{position:fixed;top:calc(var(--vvtop) + var(--vvh) - 8px);bottom:auto;translate:0 -100%;margin:0 auto;max-height:calc(var(--vvh) - 16px)}
 }
 /* Waiting dialog while a linked class downloads */
 #waitDlg{border:0;border-radius:20px;padding:28px 24px;width:min(280px,calc(100vw - 48px));text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.25)}
@@ -3319,13 +3319,17 @@ Keep names exactly as written, in Khmer if written in Khmer. "sex" is "ប" for 
       if (window.innerWidth !== width) { width = window.innerWidth; full = window.innerHeight; }
       full = Math.max(full, window.innerHeight);
       const typing = document.activeElement?.matches("dialog[open] input:not([readonly]), dialog[open] textarea");
-      root.style.setProperty("--kb", Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + "px");
+      root.style.setProperty("--vvtop", vv.offsetTop + "px");
       root.style.setProperty("--vvh", vv.height + "px");
       root.classList.toggle("kb", !!typing && full - vv.height > 120);
     };
     const reveal = () => requestAnimationFrame(() => {
       const el = document.activeElement;
       if (el?.matches("#scoreDlgGrid input")) el.scrollIntoView({ block: "nearest" });
+    });
+    // Tapping a dialog button must not blur the input: that closes the keyboard and moves the button mid-tap
+    document.addEventListener("mousedown", e => {
+      if (document.activeElement?.matches("dialog[open] input, dialog[open] textarea") && e.target.closest?.("dialog[open] button")) e.preventDefault();
     });
     vv.addEventListener("resize", fit);
     vv.addEventListener("resize", reveal);
