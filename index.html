@@ -430,7 +430,7 @@ document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dar
     </section>
   </section>
 
-  <dialog id="addDlg" aria-labelledby="addDlgTitle">
+  <dialog id="addDlg" closedby="none" aria-labelledby="addDlgTitle">
     <div class="row"><h2 id="addDlgTitle" class="grow" style="margin:0">បន្ថែមសិស្ស</h2><button type="button" id="addDlgClose" aria-label="Close">✕</button></div>
     <div id="addDlgBody"></div>
     <p class="mut" id="addDone" role="status"></p>
@@ -3328,7 +3328,7 @@ Keep names exactly as written, in Khmer if written in Khmer. "sex" is "ប" for 
       $("addDlg").showModal();
       $("sname").focus();
     };
-    $("addDlg").addEventListener("click", e => { if (e.target === $("addDlg")) $("addDlg").close(); });
+    $("addDlg").addEventListener("cancel", e => e.preventDefault()); // only ✕ closes it
     // Close the dropdown after any pick, a tap elsewhere, or Escape
     document.addEventListener("click", e => { if (mq.matches && !$("toggleAdd").contains(e.target)) showAddMenu(false); });
     document.addEventListener("keydown", e => { if (mq.matches && e.key === "Escape") showAddMenu(false); });
