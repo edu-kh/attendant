@@ -90,6 +90,8 @@ select.pick{appearance:none;min-width:92px;border-radius:999px;padding:8px 36px 
 select.pick:hover{border-color:var(--acc)}
 /* Styled option list, in browsers that support it */
 @supports (appearance:base-select){
+/* Mouse only: touch screens use the phone's own picker, which works in dialogs with the keyboard open */
+@media (pointer:fine){
 select.pick,select.pick::picker(select){appearance:base-select}
 select.pick{display:inline-flex;align-items:center;min-height:0}
 select.pick::picker-icon{display:none}
@@ -100,6 +102,7 @@ select.pick option::checkmark{display:none}
 select.pick option:hover,select.pick option:focus-visible{background:var(--bg)}
 select.pick option:checked{background:var(--acc);color:var(--on)}
 select.pick option[hidden]{display:none}
+}
 }
 /* White calendar icon on the date field (dark theme) */
 :root[data-theme=dark] :is(#date,#scoreMonth)::-webkit-calendar-picker-indicator{filter:brightness(0) invert(1);cursor:pointer}
